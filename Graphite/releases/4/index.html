@@ -27,9 +27,8 @@ a{color:#ffcea8;text-decoration:none}a:hover{text-decoration:underline}#feed,#ma
 <div id="fields"></div><small>* Непроверенные параметры движка. Автопрофиль сбрасывает часть тонких настроек на штатные. Кнопка сохранения записывает профиль Graphite. Применение к settings.ini при запуске или прогреве. Исходный файл сохраняется рядом в .graphite.bak.</small>
 </div></section>
 <section class="glass" hidden><h2>Каталог</h2><p id="machine">Определяем оборудование…</p>
-<div class="row"><div>Tequila 0.7.1<br><small>recompdev · Windows RTX · 54,5 МБ</small></div><button id="teq" disabled onclick="tequila()">Установить</button></div>
-<div class="row"><span>VODKA 0.9.2 · локальная</span><button onclick="$('engine').value='v';engine();tab(1)">Выбрать папку</button></div>
-<div class="row"><span>Darner Unified R8 · Windows</span><button onclick="$('engine').value='r';engine();tab(1)">Выбрать папку</button></div>
+<div class="row"><div>Tequila 0.7.1<br><small>recompdev · Windows RTX · 54,5 МБ</small></div><button id="teq" disabled onclick="chooseTequila()">Установить</button></div>
+<div class="row"><span>VODKA 0.9.2</span><small id="vState"></small></div><div class="row"><span>Darner Unified R8</span><small id="rState"></small></div>
 <div class="row"><a href="https://portwatch-vi.xyz/" target="_blank" rel="noopener noreferrer">PortWatch VI ↗</a><button onclick="tracker()">Обновить список</button></div>
 <small>Справочник проектов с репозиторием. Попадание в список не означает проверку исполняемых файлов.</small><p id="feed"></p></section>
 <footer><div class="links"><a href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_blank" rel="noopener noreferrer">Telegram</a><a href="https://github.com/huilovskimark/NAOKI-HUILOV" target="_blank" rel="noopener noreferrer">GitHub</a></div><button onclick="tab(1)">Дополнительно</button></footer></main><div role="status" id="notice"></div>
@@ -68,6 +67,8 @@ function homeAction(engine,installed,game,system,rtx){
 }
 function paint(){
  if(!hw||pending)return
+ for(let e of ['v','r'])$(e+'State').textContent=folders[e]?'Подключена':'Загрузка недоступна'
+ $('teq').textContent=folders.t?'Выбрать':'Установить'
  let action=homeAction(prev,!!$('folder').value.trim(),!!$('game').value.trim(),platformName,/RTX/i.test(hw.name)&&hw.gpu>=8)
  $('machineLine').textContent=[platformName,hw.name,hw.gpu?hw.gpu+' ГиБ':''].filter(Boolean).join('  /  ')
  $('play').textContent=action[1];$('play').disabled=action[0]==='none';$('intro').textContent=action[2]
@@ -79,7 +80,7 @@ async function launch(){
  if(action==='catalog')return tab(6)
  pending=true;$('engine').disabled=$('play').disabled=true
  try{
-  if(action==='install'){$('play').textContent='Загрузка…';$('intro').textContent='Скачиваем архив и проверяем SHA-256';await tequila()}
+  if(action==='install'){$('play').textContent='Загрузка…';$('intro').textContent='Скачиваем архив и проверяем SHA-256';let poll=setInterval(async()=>{let p=await call('progress');if(p&&pending)$('intro').textContent=p},600);try{await tequila()}finally{clearInterval(poll)}}
   if(action==='game'){await pick('game');if($('game').value)await call('save')}
   if(action==='play'){await call('save');$('play').textContent='Запуск…';await run('play')}
  }finally{pending=false;$('engine').disabled=false;paint()}
@@ -214,6 +215,11 @@ async function tracker(){
  try{let list=await call('watch');$('feed').textContent=list.map(([a,b])=>a+'   /   '+b).join('\n')||'Нет проектов'}
  catch(e){$('feed').textContent='Каталог недоступен. Попробуйте позже.'}
 }
+async function chooseTequila(){
+ if(pending)return
+ if(prev!='t'){syncProfile();folders[prev]=$('folder').value;$('engine').value='t';engine()}
+ tab(0);if(!$('folder').value)await launch()
+}
 async function tequila(){
  $('teq').disabled=true;note('Загрузка Tequila · проверяем SHA-256')
  try{let path=await call('install');if(prev==='t')$('folder').value=path;folders.t=path;$('engine').value='t';engine();$('folder').value=path;await save();note('Tequila установлена. Откройте её для настройки.')}finally{await specs()}
@@ -222,6 +228,6 @@ $('fps').onchange=()=>{delete activeProfile.profile.frame_rate;draw()}
 $('folder').onchange=()=>refresh()
 all('section').forEach((el,i)=>{if(i>=1&&i<=5)el.insertAdjacentHTML('afterbegin','<div class="sub">'+[5,1,2,3,4].filter(n=>n!==i).map(n=>'<button onclick="tab('+n+')">'+labels[n]+'</button>').join('')+'</div>')})
 tab(0)
-async function init(){let s=await call('load');[schema,adv,platformName]=await call('schema');profiles=s.profiles||{[s.engine||'v']:{profile:{},fps:s.fps||'',stable:true}};folders=s.folders||{};$('engine').value=s.engine||'v';$('game').value=s.game||'';$('fps').value=s.fps||'';engine();specs().then(()=>{if(!s.engine&&hw.system==='Windows'&&/RTX/i.test(hw.name)&&hw.gpu>=8){$('engine').value='t';engine()}paint()}).catch(()=>{hw={name:'Ручной выбор',gpu:0};paint()});setInterval(()=>call('status').catch(()=>{}),40000)}
+async function init(){let s=await call('load');[schema,adv,platformName]=await call('schema');profiles=s.profiles||{[s.engine||'v']:{profile:{},fps:s.fps||'',stable:true}};folders=s.folders||{};$('engine').value=s.engine||'v';$('game').value=s.game||'';$('fps').value=s.fps||'';engine();specs().then(()=>{if(!folders[prev]&&hw.system==='Windows'&&/RTX/i.test(hw.name)&&hw.gpu>=8){$('engine').value='t';engine()}paint()}).catch(()=>{hw={name:'Ручной выбор',gpu:0};paint()});setInterval(()=>call('status').catch(()=>{}),40000)}
 init()
 </script></html>

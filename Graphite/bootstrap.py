@@ -4,7 +4,7 @@ base=Path(__file__).resolve().parent
 home=base.parent
 with (home/'graphite.log').open('w',encoding='utf8') as log:
     try:
-        for name in ('start.py','releases/3/app.py','releases/3/index.html','README.md'):
+        for name in ('start.py','releases/4/app.py','releases/4/index.html','README.md'):
             file=home/name
             file.parent.mkdir(parents=True,exist_ok=True)
             data=(base/name).read_bytes()

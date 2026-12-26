@@ -55,6 +55,8 @@ def unpack(z,dst):
     if len(matches)!=1:raise ValueError('В пакете нет однозначного пути к лаунчеру')
     return matches[0].parent.relative_to(dst)
 def install():
+    global progress
+    progress='Подключаемся к GitHub…'
     if os.name!='nt' or 'RTX' not in inventory()['name'].upper():raise ValueError('Требуются Windows и NVIDIA RTX')
     folder=root/'engines';folder.mkdir(exist_ok=True)
     final=folder/'tequila-0.7.1'
@@ -67,6 +69,8 @@ def install():
             while chunk:=f.read(1048576):
                 if out.tell()+len(chunk)>512000000:raise ValueError('Большой пакет')
                 out.write(chunk)
+                progress=f'Загрузка Tequila · {out.tell()/1000000:.1f} из 54,5 МБ'
+        progress='Проверяем файлы…'
         check(p/'package',TEQ_HASH)
         sub=unpack(p/'package',p/'client')
         (p/'client').rename(final)
@@ -256,6 +260,12 @@ def api(a,s):
         installed=root/'engines/tequila-0.7.1'
         if (installed/'tequila-launcher.exe').is_file():
             settings.setdefault('folders',{}).setdefault('t',str(installed))
+        locations=settings.setdefault('folders',{})
+        for engine,exe in [('v','vodka.exe' if os.name=='nt' else 'vodka-launcher'),('r','Launch-Huilov745.ps1'),('t','tequila-launcher.exe')]:
+            if not (Path(locations.get(engine,'')).is_absolute() and (Path(locations[engine])/exe).is_file()):
+                locations.pop(engine,None)
+        if settings.get('game') and not Path(settings['game']).is_file():settings['game']=''
+        if not locations.get(settings.get('engine')) and locations:settings['engine']=next(iter(locations))
         return settings
     if a=='status':
         p=Path(s['folder'])
