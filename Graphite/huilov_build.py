@@ -19,9 +19,25 @@ def prepare(folder):
     start=s.index('let unlock_enabled = !matches!(')
     end=s.index(';',start)
     p.write_text(s[:start]+'let unlock_enabled = std::env::var("LARP_STREAM_POOL_12G").as_deref() == Ok("1")'+s[end:],'utf8')
+    # High optical magnification heuristic. Never change unzoomed look or map panning.
+    look=src/'crates/larp-hle/src/mouselook.rs'
+    text=look.read_text('utf8')
+    marker='    let (sx, sy) = (zoom(0x30), zoom(0x34));'
+    if text.count(marker)!=1:raise ValueError('Unsupported camera revision')
+    scope="""
+    static HUILOV_SCOPE: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    let sens = if sx.max(sy) <= 0.5 {
+        sens * *HUILOV_SCOPE.get_or_init(|| {
+            std::env::var("HUILOV_SCOPE_PERCENT").ok()
+                .and_then(|s| s.parse::<u16>().ok())
+                .unwrap_or(100).clamp(20, 200) as f32 / 100.0
+        })
+    } else { sens };
+"""
+    look.write_text(text.replace(marker,marker+scope),'utf8')
     return src
 if __name__=='__main__':
     src=prepare(Path.cwd())
     if '--prepare-only' not in sys.argv:
         subprocess.run(['cargo','build','--locked','--release','--manifest-path','apps/larp/Cargo.toml'],cwd=src,check=True)
-        shutil.copy2(src/'target/release/vodka.exe',src/'huilov-12g.exe')
+        shutil.copy2(src/'target/release/vodka.exe',src/'huilov-scope.exe')

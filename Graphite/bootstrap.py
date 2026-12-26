@@ -1,11 +1,18 @@
-import os,sys,zipfile,subprocess
+import os,sys,subprocess,traceback
 from pathlib import Path
-home=Path(os.environ['LOCALAPPDATA'])/'HuilovGraphite'
-home.mkdir(parents=True,exist_ok=True)
-with zipfile.ZipFile(sys.argv[0]) as z:
-    for name in ('start.py','releases/2/app.py','releases/2/index.html','README.md'):
-        file=home/name
-        file.parent.mkdir(parents=True,exist_ok=True)
-        if not file.exists() or file.read_bytes()!=z.read(name):
-            file.write_bytes(z.read(name))
-sys.exit(subprocess.call([sys.executable,'-I',str(home/'start.py')],cwd=home))
+base=Path(__file__).resolve().parent
+home=base.parent
+with (home/'graphite.log').open('w',encoding='utf8') as log:
+    try:
+        for name in ('start.py','releases/3/app.py','releases/3/index.html','README.md'):
+            file=home/name
+            file.parent.mkdir(parents=True,exist_ok=True)
+            data=(base/name).read_bytes()
+            if not file.exists() or file.read_bytes()!=data:
+                tmp=file.with_suffix('.tmp-'+str(os.getpid()))
+                tmp.write_bytes(data)
+                tmp.replace(file)
+        sys.exit(subprocess.call([sys.executable,'-I',str(home/'start.py')],cwd=home,stdout=log,stderr=log))
+    except Exception:
+        traceback.print_exc(file=log)
+        sys.exit(1)

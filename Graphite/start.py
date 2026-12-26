@@ -9,7 +9,11 @@ def get(name):
         return response.read(8000001)
 def upgrade():
     active=root/'active'
-    old=int(active.read_text()) if active.exists() else (2 if (root/'releases/2/app.py').exists() else 1)
+    old=int(active.read_text()) if active.exists() else (3 if (root/'releases/3/app.py').exists() else 1)
+    if old<3 and (root/'releases/3/app.py').exists() and not (root/'manual').exists():
+        (root/'previous').write_text(str(old))
+        active.write_text('3')
+        old=3
     ch=root/'channel'
     try:
         if (root/'manual').exists():
