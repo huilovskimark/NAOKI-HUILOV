@@ -6,12 +6,12 @@ def bundle(dest,files):
         for name,src in files.items():
             info=zipfile.ZipInfo(name)
             out.writestr(info,(root/src).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
-files={name:'releases/1/'+name for name in ('app.py','index.html')}
+files={name:'releases/2/'+name for name in ('app.py','index.html')}
 (root/'channel').mkdir(exist_ok=True)
-package=root/'channel/1.zip'
+package=root/'channel/2.zip'
 package.unlink(missing_ok=True)
 bundle(package,files)
-(root/'channel/latest.json').write_text(json.dumps(dict(build=1,sha256=hashlib.sha256(package.read_bytes()).hexdigest())))
+(root/'channel/latest.json').write_text(json.dumps(dict(build=2,sha256=hashlib.sha256(package.read_bytes()).hexdigest())))
 shutil.copyfile(root/'shell.exe',root/'Graphite.exe')
 bundle('Graphite.exe',{'__main__.py':'bootstrap.py','start.py':'start.py','README.md':'README.md',**{p:p for p in files.values()}})
 print(hashlib.sha256((root/'Graphite.exe').read_bytes()).hexdigest())
