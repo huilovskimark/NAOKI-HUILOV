@@ -45,6 +45,15 @@ jobs:
           os.replace('updated.zip','HUILOV-source.zip')
           '@ | python -
           if ($LASTEXITCODE) { exit 1 }
+          rustc --edition 2021 release-tools/mark.rs -o mark.exe
+          if ($LASTEXITCODE) { exit 1 }
+          $env:OUT_DIR="$PWD"
+          $env:CARGO_CFG_TARGET_OS="windows"
+          ./mark.exe
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item Env:OUT_DIR,Env:CARGO_CFG_TARGET_OS
+          python release-tools/brand.py
+          if ($LASTEXITCODE) { exit 1 }
           (Get-FileHash HUILOV-source.zip).Hash.ToLower() + '  HUILOV-source.zip' | Set-Content src.sha256 -Encoding ascii
           npm install --global pnpm@11.21.0
           if ($LASTEXITCODE) { exit 1 }
@@ -81,6 +90,6 @@ jobs:
           unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka-launcher\.exe$'
           unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka\.exe$'
           sha256sum HUILOV-*.zip > SHA256SUMS.txt
-          gh release create "huilov-092-$GITHUB_RUN_NUMBER" HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "HUILOV · Windows x64 · $GITHUB_RUN_NUMBER" --notes "На основе VODKA 0.9.2, GPL-3.0-or-later. Изменены оформление и планирование PSO. Производительность в игре не подтверждена. Сборка без цифровой подписи."
+          gh release create "huilov-092-$GITHUB_RUN_NUMBER" HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "HUILOV · Windows x64 · $GITHUB_RUN_NUMBER" --notes "На основе VODKA 0.9.2, GPL-3.0-or-later. Иконка HUILOV, ссылки на GitHub и Telegram, обновления через Graphite. Производительность в игре не подтверждена. Сборка без цифровой подписи."
         env:
           GH_TOKEN: ${{ github.token }}
