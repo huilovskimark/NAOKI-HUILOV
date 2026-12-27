@@ -12,9 +12,12 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 "https://api.github.com/repos/$env:GITHUB_REPOSITORY/tarball/$env:GITHUB_SHA" -o repo.tar.gz
+          if ($LASTEXITCODE) { exit 1 }
+          tar -xzf repo.tar.gz --strip-components=1
+          if ($LASTEXITCODE) { exit 1 }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
