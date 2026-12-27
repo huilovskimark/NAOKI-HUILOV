@@ -378,6 +378,35 @@ fn open(s: &str) -> R<()> {
     }
     Ok(())
 }
+#[cfg(windows)]
+fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
+    use tao::{dpi::LogicalSize,event::{Event,WindowEvent},event_loop::{ControlFlow,EventLoop},window::WindowBuilder};
+    let events = EventLoop::new();
+    let window = WindowBuilder::new().with_title("HUILOV    /    Graphite")
+        .with_inner_size(LogicalSize::new(1220.,820.)).with_min_inner_size(LogicalSize::new(920.,640.))
+        .build(&events)?;
+    let origin = url.split('#').next().unwrap().to_owned();
+    let web = wry::WebViewBuilder::new()
+        .with_navigation_handler(move |dest| {
+            if dest == "about:blank" || dest.starts_with(&origin) { return true }
+            if ["https://github.com/","https://t.me/","https://portwatch-vi.xyz/","https://git.gtahub.st/"].iter().any(|s|dest.starts_with(s)) {
+                let _ = open(&dest);
+            }
+            false
+        })
+        .with_url(&url)
+        .build(&window)?;
+    events.run(move |event,_,flow| {
+        let _keep = (&web,&window);
+        *flow = ControlFlow::Wait;
+        if let Event::WindowEvent{event:WindowEvent::CloseRequested,..}=event {
+            if job.lock().unwrap()["busy"] == true {
+                let _ = web.evaluate_script("note('Дождитесь завершения установки или отмените её в разделе Сборки')");
+            } else { *flow=ControlFlow::Exit }
+        }
+    })
+}
+
 mod gpu;
 fn main() -> R<()> {
     let base = PathBuf::from(
@@ -404,19 +433,21 @@ fn main() -> R<()> {
     let hostport = server.server_addr().to_string();
     let token = format!("{:032x}", rand::random::<u128>());
     let url = format!("http://{hostport}/#{token}");
-    #[cfg(windows)]
-    open(&url)?;
     #[cfg(not(windows))]
     println!("{url}");
+    let ui_job = job.clone();
+    let serve = move || -> R<()> {
     let html = include_str!("../index.html")
         .replace("<!--art-->", include_str!("../art"))
         .replace("/*paint*/", include_str!("../paint"))
         .replace("SCHEMA_JSON", include_str!("../options.json"))
         .replace("PROJECTS_JSON", include_str!("../projects.json"))
         .replace("RU_JSON", include_str!("../ru.json"));
+    let smoke=std::env::var_os("GRAPHITE_SMOKE").is_some();
+    let html=if smoke {html.replace("page(3);poll();", "page(3);smokeTest();poll();")} else {html};
     loop {
         let Some(mut req) = server.recv_timeout(Duration::from_secs(300))? else {
-            if job.lock().unwrap()["busy"] == true {
+            if cfg!(windows) || job.lock().unwrap()["busy"] == true {
                 continue;
             }
             break;
@@ -445,10 +476,39 @@ fn main() -> R<()> {
             let root = base.join(i.to_string());
             let active = |n: usize| load(base.join(n.to_string()).join("active.json"));
             match b["action"].as_str().unwrap_or("") {
+                "smoke" if smoke => std::process::exit(0),
                 "status" => {
                     return Ok(
                         json!({"latest":state.lock().unwrap().clone(),"previous":(0..8).map(|k|base.join(k.to_string()).join("previous.json").is_file()).collect::<Vec<_>>(),"active":(0..8).map(active).collect::<Vec<_>>(),"job":job.lock().unwrap().clone()}),
                     )
+                }
+                #[cfg(windows)]
+                "library" if i==7 => {
+                    let a=active(i);
+                    let hash=a["hash"].as_str().filter(|v|valid(v)).ok_or("Сборка ещё не установлена")?;
+                    let dir=root.join(hash);
+                    let mut cfg=load(dir.join("launcher-config.json"));
+                    if cfg.is_null() {
+                        if let Some(roaming)=std::env::var_os("APPDATA"){
+                            cfg=load(PathBuf::from(roaming).join("app.huilov.graphite/launcher-config.json"));
+                        }
+                    }
+                    let local=|key:&str|cfg["paths"][key].as_str().map(PathBuf::from).filter(|p|p.is_absolute()&&!p.to_string_lossy().starts_with("\\\\"));
+                    let folder=match b["kind"].as_str(){
+                        Some("saves")=>local("dataDir").unwrap_or_else(||dir.join("data")).join("7952987A/saves"),
+                        Some("mods")=>local("larpExe").and_then(|p|p.parent().map(Path::to_path_buf)).unwrap_or(dir).join("mods"),
+                        Some("extra")=>local("modsDir").ok_or("Дополнительная папка модов не настроена")?,
+                        _=>return Err("Раздел".into())
+                    };
+                    if !folder.is_dir(){return Ok(json!({"exists":false,"items":[]}))}
+                    if b["open"]==true { open(&folder.to_string_lossy())?; }
+                    let mut items=vec![];
+                    for item in fs::read_dir(&folder)?.take(1000) {
+                        let e=item?;
+                        let meta=e.metadata()?;
+                        items.push(json!({"name":e.file_name().to_string_lossy(),"folder":meta.is_dir(),"size":meta.len(),"time":meta.modified().ok().and_then(|x|x.duration_since(std::time::UNIX_EPOCH).ok()).map(|d|d.as_secs())}));
+                    }
+                    return Ok(json!({"exists":true,"items":items}))
                 }
                 "profile" => return Ok(json!({"adapters":gpu::adapters(),"p":load(base.join("profile.json"))})),
                 "save" => save(&base, &b["profile"])?,
@@ -544,6 +604,14 @@ fn main() -> R<()> {
         );
     }
     Ok(())
+    };
+    #[cfg(windows)]
+    {
+        thread::spawn(move || { let _ = serve(); });
+        desktop(url, ui_job)
+    }
+    #[cfg(not(windows))]
+    { let _ = ui_job; serve() }
 }
 
 #[cfg(test)]

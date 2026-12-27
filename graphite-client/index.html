@@ -84,10 +84,47 @@ progress{width:100%;accent-color:#d0d7e3;display:block;height:7px;margin-top:7px
 @media(max-width:780px){aside{gap:7px;padding:9px;overflow-x:auto}aside b{font-size:0;gap:0}aside button:nth-of-type(n){padding:8px;font-size:13px}aside button svg{display:none}#source{font-size:0;gap:0;padding:8px;position:static}#source:after{display:none}#hero{padding:24px}#sections{gap:14px}.glass{padding:14px}.row>div{max-width:100%}}
 body{background:#0d0e10}aside{background:#111216;overflow-x:auto}aside #nav button{font-weight:800;text-transform:uppercase;font-style:italic;white-space:nowrap;border-radius:5px;transform:skew(-7deg);font-size:13px;padding:10px}aside #nav .active{background:#edf0f5;color:#131419}aside #nav svg{display:none}#source{flex-shrink:0}.glass{background:#121316;border-radius:8px;padding:18px}#presets{display:flex;gap:9px;overflow:auto;padding:5px}#presets button{flex:1;white-space:nowrap;font:bold italic 16px Arial;transform:skew(-9deg);padding:13px;border:none;background:linear-gradient(120deg,#25262b,#30333a)}#presets button.selected{background:#f3f4f6;color:#111}#grid{display:grid;grid-template-columns:1fr 280px;gap:20px}#grid>div{min-width:0}#summary{border:1px solid #383a40;background:#101113;border-radius:10px;padding:16px;align-self:start}#summary select{width:100%;font-size:13px}#summary p{line-height:1.6}#fields h4{background:#17181b;padding:12px}#fields .row{padding:9px 12px}#updates{cursor:pointer;text-decoration:underline dotted}#sections button{font-weight:600}#fields select{max-width:48%}
 @media(max-width:930px){#grid{display:flex;flex-direction:column-reverse}#summary{width:100%}#summary p{display:none}aside #nav button{font-size:11px;padding:7px}}
+</style><style>
+:root{color-scheme:dark;--fog:#989da8;--silver:#e6e4df}
+body{background:#0b0c0e;color:#e8e8e9;font:14px "Segoe UI",sans-serif}
+aside{background:#101114;border-bottom:1px solid #202226;box-shadow:none;height:64px;padding:0 3vw;gap:12px}
+aside #nav button{background:none;color:#a5a6ac;border:0;box-shadow:none;font-size:14px;letter-spacing:.2px}
+aside #nav button.active{background:#e4e3df;color:#17181a}
+aside b{font-style:italic;letter-spacing:-1px}
+main{width:94%;max-width:1470px;margin:auto;padding:0}
+main>header{margin:0;height:37px}main>footer{display:none}
+#sections{gap:25px;margin:0 0 12px;align-items:center}
+#sections button{font-size:14px;padding:12px 0;color:#97999f}
+#sections button.active{color:#eee}
+#sections input{margin-left:auto;width:clamp(135px,19vw,270px);height:32px}
+.glass{background:transparent;border:none;box-shadow:none;padding:0}
+main button,main select,#q{background:#1b1c20;color:#d5d6da;border:1px solid #28292e;box-shadow:none;border-radius:7px;font-weight:600}
+main button.primary,main button.primary:hover:enabled{background:#e2e1de;color:#18191b;border:none;box-shadow:none}
+#grid{grid-template-columns:minmax(0,1fr) minmax(235px,26%);gap:32px}
+#fields{background:none;border:0;box-shadow:none;max-height:calc(100vh - 263px);min-height:260px;padding:0 10px 8px 0;scrollbar-color:#494b50 transparent;scrollbar-width:thin}
+#fields h4{font:700 16px "Segoe UI",sans-serif;background:#0b0c0e;color:#ebeaeb;box-shadow:none;padding:18px 12px 9px;position:sticky;top:0;z-index:2;margin:0}
+#fields .row{display:grid;grid-template-columns:1fr minmax(212px,39%);min-height:48px;gap:12px;align-items:center;padding:5px 10px;border:1px solid transparent;border-radius:9px;font-size:14px;font-weight:600;transition:background .16s}
+#fields .row:hover,#fields .row:focus-within{background:#131417;border-color:#303136}
+#fields .chosen .caption:after{content:" •";color:#d2c2a5}
+.stepper{position:relative;background:#191a1e;border-radius:7px;display:grid;grid-template-columns:31px 1fr 31px;align-items:center;box-shadow:inset 0 1px #ffffff09;min-height:38px}
+.stepper button{border:0;background:none;font:19px Arial;color:#93959f;padding:5px}.stepper button:hover{color:white;background:#303239}
+#fields .stepper select{min-width:0;max-width:none;appearance:none;background:transparent;border:none;box-shadow:none;padding:5px 0 10px;font:600 13px "Segoe UI";width:100%;text-align:center;text-align-last:center;color:#e4e3df;text-overflow:ellipsis;cursor:pointer}
+.ticks{display:flex;gap:3px;justify-content:center;position:absolute;bottom:5px;left:20%;right:20%;pointer-events:none}
+.ticks i{width:7px;height:3px;border-radius:3px;background:#45474e}.ticks i.on{background:#e3ded6}
+#summary{background:#111215;border:1px solid #28292e;border-radius:14px;padding:17px}
+#summary p{display:block;color:#aaadb5;font-size:13px}#summary h3{font-size:16px;margin:5px 0 10px}#summary hr{border:0;border-top:1px solid #2c2d32;margin:18px 0}
+#summary select{padding:6px}#summary button{width:100%;margin-top:8px}
+#presets{margin:6px 0 12px;padding:4px}
+#presets button{background:linear-gradient(110deg,#191a1d,#222428);font-size:15px;color:#b9bbc2;padding:10px}
+#presets button.selected{background:#d9d9d7;color:#18191c}
+.bar{display:flex;align-items:center;gap:12px;margin:10px 0}.bar small{margin-right:auto}
+#count{white-space:nowrap}.bar button{padding:8px 14px}
+#updates{color:#a6abb5;text-decoration:none}
+@media(max-width:1050px){#sections{gap:14px}aside{gap:6px}aside #nav button{font-size:12px;padding:8px}#grid{gap:14px}}
 </style>
 <!--art-->
-<aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a></aside>
-<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.3.1 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
+<aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_self" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a></aside>
+<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.4.0 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
 <script>
 const $=id=>document.getElementById(id)
  /*paint*/
@@ -125,7 +162,7 @@ async function poll(){
  let changed=JSON.stringify(s)!==JSON.stringify(states)||JSON.stringify(job)!==JSON.stringify(r.job);states=s;job=r.job
  let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&x.latest.hash!==x.current.hash).length
  $('updates').textContent=job.busy?'Установка · '+titles[job.id]:count?'Других версий — '+count:s.some(x=>!x.latest)?'Проверка обновлений…':s.some(x=>x.latest.error)?'Ошибки источников · '+s.filter(x=>x.latest.error).length+' →':'Обновления проверены'
- if(changed&&current<2)page(current)
+ if(changed&&(current<2||current===10))page(current);for(let b of document.querySelectorAll('#nav button'))if(['Сохранения','Моды'].includes(b.textContent)){b.disabled=!states[7]?.current;b.title=b.disabled?'Доступно после установки HUILOV':''}
  }finally{busy=false}
 }
 function reason(i,e){
@@ -136,7 +173,7 @@ function reason(i,e){
 function builds(){
  for(let i of [7,4,5,6,0,1,2,3]){
  let repo=repos[i],s=states[i],a=s?.latest,c=s?.current,el=document.createElement('div');el.className='row'
- el.innerHTML='<div><h3>'+titles[i]+'</h3><a href="https://'+(pins[i]?'git.gtahub.st':'github.com')+'/'+repo+'/releases'+(pick[i]?'#release-'+pins[i][1]:'')+'" target="_blank" rel="noreferrer">'+repo+' ↗︎</a><small></small></div>'
+ el.innerHTML='<div><h3>'+titles[i]+'</h3><a href="https://'+(pins[i]?'git.gtahub.st':'github.com')+'/'+repo+'/releases'+(pick[i]?'#release-'+pins[i][1]:'')+'" target="_self" rel="noreferrer">'+repo+' ↗︎</a><small></small></div>'
  el.querySelector('small').textContent=(c?'Установлено '+c.tag+'  ·  ':'')+(pick[i]?'Версия по ссылке':(a?.error?reason(i,a.error):'')||(a?a.tag+'   /   '+a.mb+' МБ':'Проверка…'))+(job.id===i?' · '+(job.message||'Загрузка…'):'')
  let actions=document.createElement('div');actions.className='actions'
  if(pins[i]){let v=document.createElement('select');v.setAttribute('aria-label','Версия '+titles[i]);v.add(new Option('Последняя версия',''));v.add(new Option(pins[i][0].replace('vodka-continued-',''),'1'));v.value=pick[i]?'1':'';v.onchange=()=>{pick[i]=!!v.value;page(1)};actions.append(v)}
@@ -149,18 +186,33 @@ function builds(){
  el.append(actions);$('list').append(el)
  }
 }
+async function library(i,kind=i===8?'saves':'mods'){
+ const v=$('view'),ready=states[7]?.current
+ if(!ready){page(1);$('list').firstChild.scrollIntoView({block:'nearest'});return}
+ v.innerHTML='<section class="glass"><header><h2>'+(i===8?'Сохранения':'Моды')+'</h2><button id="refresh">Обновить</button></header><div class="bar" id="tools"></div><div id="entries"></div></section>'
+ const entries=$('entries'),tools=$('tools')
+ $('refresh').onclick=()=>library(i,kind)
+ function action(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;tools.append(b)}
+ if(i===9){action('Основные',()=>library(i,'mods'));action('Дополнительные',()=>library(i,'extra'))}
+ try{
+ const data=await api('library',7,{kind})
+ if(data.exists)action('Открыть папку',()=>api('library',7,{kind,open:true}))
+ if(!data.items.length)entries.textContent=data.exists?'Папка пока пуста':i===8?'Сохранения пока не найдены. Проверьте каталог данных HUILOV.':'Папка модов пока не найдена.'
+ for(const x of data.items.sort((a,b)=>b.time-a.time)){
+ let d=document.createElement('div'),s=document.createElement('small');d.className='row';d.textContent=x.name;s.textContent=(x.folder?'Папка':Math.ceil(x.size/1024)+' КБ')+(x.time?'   ·   '+new Date(x.time*1000).toLocaleString('ru'):'');d.append(s);entries.append(d)
+ }
+ }catch(e){entries.textContent=e.message}
+}
 function page(i){
  current=i;if(i>=2&&i<=7)lastTab=i;document.querySelectorAll('aside button').forEach((b,j)=>b.classList.toggle('active',tabs[j]===(i>=2&&i<=7?3:i)))
  let v=$('view')
- if(i===8||i===9){
- v.innerHTML='<section class="glass"><h2>'+(i===8?'Сохранения':'Моды')+'</h2><p>Управление доступно в одноимённом разделе встроенного лаунчера HUILOV.</p><button class="primary" id="manage"></button></section>'
- let ready=states[7]?.current;$('manage').textContent=ready?'Запустить HUILOV':'Перейти к сборкам';$('manage').onclick=()=>ready?api('play',7):page(1);return}
+ if(i===8||i===9){library(i);return}
  if(i===10){v.innerHTML='<section class="glass"><h2>Система</h2><p id="spec"></p><div id="errors"></div><button onclick="page(1)">Проверить список сборок</button></section>';$('spec').textContent=$('machine').textContent+' · '+screen.width+' × '+screen.height;states.forEach((s,j)=>{if(s.latest?.error){let d=document.createElement('p');d.textContent=titles[j]+' — '+reason(j,s.latest.error);$('errors').append(d)}});return}
- if(!i){v.innerHTML='<section id="hero">'+scene+'<div class="eyebrow">HUILOV　 /　 GRAPHITE</div><h1>Grand Theft<br>Auto VI</h1><button class="primary" onclick="page(1)">Выбрать сборку　→</button></section><section class="glass"><header><h3>Установлено</h3><a href="https://portwatch-vi.xyz/" target="_blank" rel="noreferrer">PortWatch VI ↗</a></header><div id="list"></div></section>';states.forEach((s,j)=>{if(s.current){let b=document.createElement('button');b.textContent=titles[j]+'  ▶';b.onclick=()=>api('play',j);$('list').append(b)}});if(!$('list').childElementCount)$('list').textContent='Здесь появятся установленные проекты.';return}
+ if(!i){v.innerHTML='<section id="hero">'+scene+'<div class="eyebrow">HUILOV　 /　 GRAPHITE</div><h1>Grand Theft<br>Auto VI</h1><button class="primary" onclick="page(1)">Выбрать сборку　→</button></section><section class="glass"><header><h3>Установлено</h3><a href="https://portwatch-vi.xyz/" target="_self" rel="noreferrer">PortWatch VI ↗</a></header><div id="list"></div></section>';states.forEach((s,j)=>{if(s.current){let b=document.createElement('button');b.textContent=titles[j]+'  ▶';b.onclick=()=>api('play',j);$('list').append(b)}});if(!$('list').childElementCount)$('list').textContent='Здесь появятся установленные проекты.';return}
  if(i===1){
- v.innerHTML='<section class="glass"><header><h2>Сборки</h2><a href="https://portwatch-vi.xyz/" target="_blank" rel="noreferrer">PortWatch ↗</a></header><p>Windows x64 · сторонние пакеты из GitHub и GTAHub. Проверяем SHA-256 до распаковки. Запуск вручную.</p><div id="list"></div><details><summary>Остальные проекты PortWatch · снимок 11.12.2026</summary><div id="other"></div></details></section>';builds()
+ v.innerHTML='<section class="glass"><header><h2>Сборки</h2><a href="https://portwatch-vi.xyz/" target="_self" rel="noreferrer">PortWatch ↗</a></header><p>Windows x64 · сторонние пакеты из GitHub и GTAHub. Проверяем SHA-256 до распаковки. Запуск вручную.</p><div id="list"></div><details><summary>Остальные проекты PortWatch · снимок 11.12.2026</summary><div id="other"></div></details></section>';builds()
  for(let [n,r] of projects){if(repos.includes(r))continue;let d=document.createElement('div');d.textContent=n;let a=document.createElement(r?'a':'small');a.style.display='block';a.textContent=r?'Нет проверенного пакета ↗':'Нет репозитория';if(r){a.href='https://github.com/'+r+'/releases';a.target='_blank';a.rel='noreferrer'}d.append(a);$('other').append(d)}return}
- v.innerHTML='<div id="sections">'+[3,2,5,4,7,6].map(j=>'<button onclick="page('+j+')" class="'+(i===j?'active':'')+'">'+names[j]+'</button>').join('')+'</div><section class="glass"><header><h2>'+names[i]+'</h2><button onclick="save()">Сохранить</button></header><div id="presets"></div><header><button class="primary" onclick="tune()">Настроить под мой ПК</button><button id="undo" onclick="p=before;before=null;preset=4;page(current)">Отменить подбор</button></header><header><input id="q" oninput="fields()" placeholder="Поиск по всем настройкам"><label><input type="checkbox" id="changed" onchange="fields()"> Только изменённые</label><small id="count"></small></header><div id="grid"><div id="fields"></div><section id="summary"><h3>Видеопамять</h3><select id="adapter" aria-label="Видеокарта"></select><p id="capacity"></p><hr><h3>Текущий профиль</h3><p id="details"></p></section></div><footer><small>Экспорт в settings.ini · без изменения файлов игры</small><button onclick="api(\'folder\')">Папка профиля</button></footer></section>';
+ v.innerHTML='<div id="sections">'+[3,2,5,4,7,6].map(j=>'<button onclick="page('+j+')" class="'+(i===j?'active':'')+'">'+names[j]+'</button>').join('')+'<input id="q" oninput="fields()" placeholder="Найти настройку"></div><section class="glass"><div class="bar"><small>Настройки сохраняются в профиль и settings.ini</small><label><input type="checkbox" id="changed" onchange="fields()"> Изменённые</label><small id="count"></small><button id="undo" onclick="p=before;before=null;preset=4;page(current)">Отменить подбор</button><button onclick="tune()">Подобрать</button><button class="primary" onclick="save()">Сохранить</button></div><div id="presets"></div><div id="grid"><div id="fields"></div><section id="summary"><h3>Видеопамять</h3><select id="adapter" aria-label="Видеокарта"></select><p id="capacity"></p><hr><h3 id="focusName">Текущий профиль</h3><p id="focusInfo">Наведите на параметр, чтобы увидеть его значение и доступные варианты.</p><hr><p id="details"></p><button onclick="resetTab()">Сбросить раздел</button></section></div><footer><small>Экспорт в settings.ini · без изменения файлов игры</small><button onclick="api(\'folder\')">Папка профиля</button></footer></section>';
  cards.forEach((c,n)=>$('adapter').add(new Option(c.name,n)));$('adapter').hidden=!cards.length;$('adapter').value=card;$('adapter').onchange=()=>{card=+$('adapter').value;showCard();summary()}
  ;['Макс. FPS','Производительность','Баланс','Качество','Свой вариант'].forEach((t,n)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(n===4){if(before){p=before;before=null}preset=4;fields()}else tune(n)};$('presets').append(b)})
  fields()
@@ -178,6 +230,7 @@ function summary(){
  document.querySelectorAll('#presets button').forEach((b,i)=>b.classList.toggle('selected',i===preset))
 }
 let preset=4
+function resetTab(){before={...p};for(let [t,a,b] of groups)if(t===current)for(let key of keys.slice(a,b))delete p[key];preset=4;fields()}
 function fields(){
  summary()
  let q=$('q').value.trim().toLowerCase(),f=$('fields'),total=0;f.replaceChildren();$('undo').disabled=!before
@@ -187,11 +240,16 @@ function fields(){
  if(!list.length)continue
  let h=document.createElement('h4');h.textContent=title;f.append(h)
  for(let k of list){
- let row=document.createElement('label');row.className='row'+(p[k]?' chosen':'');row.textContent=labels[k]
- let s=document.createElement('select');s.dataset.key=k;s.add(new Option('auto',''))
+ let row=document.createElement('div');row.className='row'+(p[k]?' chosen':'');let caption=document.createElement('span');caption.className='caption';caption.textContent=labels[k];row.append(caption)
+ let s=document.createElement('select');s.dataset.key=k;s.add(new Option('Авто',''));s.setAttribute('aria-label',labels[k])
  for(let x of schema[k])s.add(new Option(values[x],x))
  s.value=p[k]||'';s.onchange=()=>{if(s.value)p[k]=s.value;else delete p[k];row.classList.toggle('chosen',!!s.value);preset=4;summary();if(k==='neural_rendering'||!s.value&&$('changed').checked){let top=f.scrollTop;fields();f.scrollTop=top}}
- row.append(s);f.append(row);total++
+ let step=document.createElement('div'),ticks=document.createElement('div');step.className='stepper';ticks.className='ticks'
+ function arrow(delta){let b=document.createElement('button');b.textContent=delta<0?'‹':'›';b.setAttribute('aria-label',(delta<0?'Предыдущее':'Следующее')+' значение · '+labels[k]);b.onclick=()=>{s.selectedIndex=(s.selectedIndex+delta+s.length)%s.length;s.dispatchEvent(new Event('change'))};return b}
+ function hint(){$('focusName').textContent=labels[k];$('focusInfo').textContent=s.selectedOptions[0].text+' · '+(s.selectedIndex+1)+' из '+s.length+' · '+title}
+ function refresh(){let n=Math.min(12,s.length),j=Math.round(s.selectedIndex*(n-1)/Math.max(1,s.length-1));ticks.innerHTML=Array.from({length:n},(_,x)=>x===j?'<i class="on"></i>':'<i></i>').join('')}
+ row.onmouseenter=hint;row.onfocusin=hint;s.addEventListener('change',()=>{refresh();hint()});refresh()
+ step.append(arrow(-1),s,arrow(1),ticks);row.append(step);f.append(row);total++
  }}
  $('count').textContent=total+' из '+keys.length;f.scrollTop=0;if(!total)f.textContent='Нет подходящих настроек'
 }
@@ -204,6 +262,15 @@ function tune(n){
  for(let k in schema){if(k.endsWith('_quality'))put(k,quality);if(k.startsWith('rt_'))put(k,'off')}
  put('resolution',schema.resolution.find(x=>x===screen.width+'x'+screen.height)||'1920x1080');put('frame_rate',preset===0?'120':'60');put('motion_blur','off');put('display_mode','borderless');put('frame_pacing','on')
  put('texture_quality',v&&v<6?'low':quality);fields();note('Подбор настроек · '+memory())
+}
+function smokeTest(){
+ let s=document.querySelector('[data-key=neural_rendering]')
+ if(!s||document.querySelector('[data-key=neural_rendering_style]'))throw Error('initial')
+ s.parentNode.querySelector('button').click()
+ if(!document.querySelector('[data-key=neural_rendering_style]'))throw Error('arrow')
+ let all=new Set();for(let i=2;i<=7;i++){page(i);document.querySelectorAll('#fields select').forEach(x=>all.add(x.dataset.key))}
+ if(all.size!==258)throw Error('coverage')
+ page(3);api('smoke')
 }
 api('profile').then(x=>{cards=x.adapters||[];card=cards.reduce((b,c,i)=>c.bytes>cards[b].bytes?i:b,0);showCard();p=x.p||{};page(3);poll();setInterval(poll,1500)})
 </script></html>
