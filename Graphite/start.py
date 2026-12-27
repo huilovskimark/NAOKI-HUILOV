@@ -2,18 +2,18 @@ from pathlib import Path
 import json,hashlib,zipfile,sys,subprocess,os,tempfile,shutil
 root=Path(__file__).resolve().parent
 from urllib.request import urlopen
-url='https://raw.githubusercontent.com/huilovskimark/NAOKI-HUILOV/main/Graphite/channel/'
+url='https://raw.githubusercontent.com/huilovskimark/NAOKI-HUILOV/graphite-4/Graphite/channel/'
 def get(name):
     with urlopen(url+name, timeout=4) as response:
         if response.geturl()!=url+name:raise ValueError("redirect")
         return response.read(8000001)
 def upgrade():
     active=root/'active'
-    old=int(active.read_text()) if active.exists() else (4 if (root/'releases/4/app.py').exists() else 1)
-    if old<4 and (root/'releases/4/app.py').exists() and not (root/'manual').exists():
+    old=int(active.read_text()) if active.exists() else (5 if (root/'releases/5/app.py').exists() else 1)
+    if old<5 and (root/'releases/5/app.py').exists() and not (root/'manual').exists():
         (root/'previous').write_text(str(old))
-        active.write_text('4')
-        old=4
+        active.write_text('5')
+        old=5
     ch=root/'channel'
     try:
         if (root/'manual').exists():

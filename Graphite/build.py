@@ -13,11 +13,11 @@ def bundle(dest,files):
         for name,src in files.items():
             info=zipfile.ZipInfo(name)
             out.writestr(info,(root/src).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
-files={name:'releases/4/'+name for name in ('app.py','index.html')}
+files={name:'releases/5/'+name for name in ('app.py','index.html')}
 (root/'channel').mkdir(exist_ok=True)
-package=root/'channel/4.zip'
+package=root/'channel/5.zip'
 bundle(package,files)
-(root/'channel/latest.json').write_text(json.dumps(dict(build=4,sha256=hashlib.sha256(package.read_bytes()).hexdigest())))
+(root/'channel/latest.json').write_text(json.dumps(dict(build=5,sha256=hashlib.sha256(package.read_bytes()).hexdigest())))
 bundle('client.zip',{p:p for p in ['bootstrap.py','start.py','README.md',*files.values()]})
 online='--online' in sys.argv
 (root/'mode.zig').write_text('pub const online = '+('true' if online else 'false')+';')
