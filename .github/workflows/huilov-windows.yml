@@ -2,7 +2,7 @@ name: HUILOV Windows release
 on:
   push:
     branches: [main]
-    paths: ['HUILOV-source.zip']
+    paths: ['release-src/**', '.github/workflows/huilov-windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,12 @@ jobs:
           node-version: '24'
       - shell: pwsh
         run: |
+          $out = [IO.File]::Create((Join-Path $PWD 'HUILOV-source.zip'))
+          try {
+            foreach ($part in (Get-ChildItem release-src/*.part | Sort-Object Name)) {
+              $out.Write([IO.File]::ReadAllBytes($part.FullName))
+            }
+          } finally { $out.Dispose() }
           if ((Get-FileHash HUILOV-source.zip).Hash -ne 'b908b27e34dac44c1de40cdca5fa062705ba134aead83741e3987efcfbcaaa46') { throw 'Source mismatch' }
           npm install --global pnpm@11.21.0
           if ($LASTEXITCODE) { exit 1 }
