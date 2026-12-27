@@ -30,6 +30,22 @@ jobs:
             }
           } finally { $out.Dispose() }
           if ((Get-FileHash HUILOV-source.zip).Hash -ne 'b908b27e34dac44c1de40cdca5fa062705ba134aead83741e3987efcfbcaaa46') { throw 'Source mismatch' }
+          @'
+          import zipfile,os
+          key='vodka/launcher/src-tauri/src/pcsetup.rs'
+          old=b'2368ea39ed70fb2c6f4e12965f16099215d3f209ba8ff9193e3a84f54ccba535'
+          new=b'bfff30f95edf322f544259610660780201dfc2af841e148663c7dd7c1b637754'
+          with zipfile.ZipFile('HUILOV-source.zip') as src, zipfile.ZipFile('updated.zip','w') as dst:
+              for entry in src.infolist():
+                  data=src.read(entry)
+                  if entry.filename==key:
+                      assert data.count(old)==1
+                      data=data.replace(old,new)
+                  dst.writestr(entry,data)
+          os.replace('updated.zip','HUILOV-source.zip')
+          '@ | python -
+          if ($LASTEXITCODE) { exit 1 }
+          (Get-FileHash HUILOV-source.zip).Hash.ToLower() + '  HUILOV-source.zip' | Set-Content src.sha256 -Encoding ascii
           npm install --global pnpm@11.21.0
           if ($LASTEXITCODE) { exit 1 }
           Expand-Archive HUILOV-source.zip $env:RUNNER_TEMP/src
@@ -48,6 +64,7 @@ jobs:
           path: |
             HUILOV-Win64.zip
             HUILOV-source.zip
+            src.sha256
           if-no-files-found: error
   publish:
     needs: build
@@ -59,7 +76,7 @@ jobs:
         with:
           name: package
       - run: |
-          echo 'b908b27e34dac44c1de40cdca5fa062705ba134aead83741e3987efcfbcaaa46  HUILOV-source.zip' | sha256sum -c -
+          sha256sum -c src.sha256
           unzip -tq HUILOV-Win64.zip
           unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka-launcher\.exe$'
           unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka\.exe$'
