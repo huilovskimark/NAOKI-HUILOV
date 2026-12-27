@@ -1,0 +1,60 @@
+name: HUILOV Windows release
+on:
+  push:
+    branches: [main]
+    paths: ['HUILOV-source.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: huilov-windows-release
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: pwsh
+        run: |
+          if ((Get-FileHash HUILOV-source.zip).Hash -ne 'b908b27e34dac44c1de40cdca5fa062705ba134aead83741e3987efcfbcaaa46') { throw 'Source mismatch' }
+          npm install --global pnpm@11.21.0
+          if ($LASTEXITCODE) { exit 1 }
+          Expand-Archive HUILOV-source.zip $env:RUNNER_TEMP/src
+          cd $env:RUNNER_TEMP/src/vodka
+          git init
+          git config core.autocrlf false
+          git add -f .
+          git -c user.name=HUILOV -c user.email=build@localhost commit -qm source
+          if ($LASTEXITCODE) { exit 1 }
+          rustup show active-toolchain
+          ./scripts/build-release.ps1 -SkipInstaller
+          Copy-Item dist/HUILOV-Win64.zip $env:GITHUB_WORKSPACE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: |
+            HUILOV-Win64.zip
+            HUILOV-source.zip
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - run: |
+          echo 'b908b27e34dac44c1de40cdca5fa062705ba134aead83741e3987efcfbcaaa46  HUILOV-source.zip' | sha256sum -c -
+          unzip -tq HUILOV-Win64.zip
+          unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka-launcher\.exe$'
+          unzip -Z1 HUILOV-Win64.zip | grep -Ei '(^|/)vodka\.exe$'
+          sha256sum HUILOV-*.zip > SHA256SUMS.txt
+          gh release create "huilov-092-$GITHUB_RUN_NUMBER" HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "HUILOV · Windows x64 · $GITHUB_RUN_NUMBER" --notes "На основе VODKA 0.9.2, GPL-3.0-or-later. Изменены оформление и планирование PSO. Производительность в игре не подтверждена. Сборка без цифровой подписи."
+        env:
+          GH_TOKEN: ${{ github.token }}
