@@ -382,8 +382,12 @@ fn open(s: &str) -> R<()> {
 fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
     use tao::{dpi::LogicalSize,event::{Event,WindowEvent},event_loop::{ControlFlow,EventLoop},window::WindowBuilder};
     let events = EventLoop::new();
+    let proxy=events.create_proxy();
+    let (tx,rx)=std::sync::mpsc::channel::<String>();
+    let icon=tao::window::Icon::from_rgba(include_bytes!(concat!(env!("OUT_DIR"),"/icon.rgba")).to_vec(),64,64)?;
     let window = WindowBuilder::new().with_title("HUILOV    /    Graphite")
-        .with_inner_size(LogicalSize::new(1220.,820.)).with_min_inner_size(LogicalSize::new(920.,640.))
+        .with_decorations(false).with_resizable(true).with_window_icon(Some(icon))
+        .with_inner_size(LogicalSize::new(1180.,760.)).with_min_inner_size(LogicalSize::new(810.,540.))
         .build(&events)?;
     let origin = url.split('#').next().unwrap().to_owned();
     let web = wry::WebViewBuilder::new()
@@ -394,12 +398,41 @@ fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
             }
             false
         })
+        .with_ipc_handler(move |req|{
+            let _=tx.send(req.body().to_string());
+            let _=proxy.send_event(());
+        })
         .with_url(&url)
         .build(&window)?;
     events.run(move |event,_,flow| {
         let _keep = (&web,&window);
         *flow = ControlFlow::Wait;
-        if let Event::WindowEvent{event:WindowEvent::CloseRequested,..}=event {
+        let mut close=matches!(event,Event::WindowEvent{event:WindowEvent::CloseRequested,..});
+        if let Event::UserEvent(())=event {
+            while let Ok(cmd)=rx.try_recv(){
+                match cmd.as_str(){
+                    "test0"|"test1"|"test2" if std::env::var_os("GRAPHITE_SMOKE").is_some()=>{
+                        let (w,h)=match cmd.as_str(){"test0"=>(820.,550.),"test1"=>(1040.,700.),_=>(1440.,900.)};
+                        window.set_inner_size(LogicalSize::new(w,h));
+                    },
+                    "min"=>window.set_minimized(true),
+                    "max"=>window.set_maximized(!window.is_maximized()),
+                    "close"=>close=true,
+                    "drag"=>{let _=window.drag_window();},
+                    "resize1"|"resize2"|"resize3"|"resize4"|"resize5"|"resize6"|"resize7"|"resize8" if !window.is_maximized()=>{
+                        use tao::platform::windows::WindowExtWindows;
+                        #[link(name="user32")]
+                        extern "system" {fn ReleaseCapture()->i32;fn PostMessageW(hwnd:isize,msg:u32,wparam:usize,lparam:isize)->i32;}
+                        unsafe{ReleaseCapture();PostMessageW(window.hwnd() as isize,0x0112,0xf000+(cmd.as_bytes()[6]-b'0') as usize,0);}
+                    }
+                    _=>{}
+                }
+            }
+        }
+        if let Event::WindowEvent{event:WindowEvent::Resized(_),..}=event {
+            let _=web.evaluate_script(if window.is_maximized(){"document.body?.classList.add('maximized')"}else{"document.body?.classList.remove('maximized')"});
+        }
+        if close {
             if job.lock().unwrap()["busy"] == true {
                 let _ = web.evaluate_script("note('Дождитесь завершения установки или отмените её в разделе Сборки')");
             } else { *flow=ControlFlow::Exit }

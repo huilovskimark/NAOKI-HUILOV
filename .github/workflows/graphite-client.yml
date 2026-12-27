@@ -21,11 +21,15 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           cargo build --release --locked
           if ($LASTEXITCODE) { exit 1 }
+          Add-Type -AssemblyName System.Drawing
+          $icon=[System.Drawing.Icon]::ExtractAssociatedIcon("$PWD/target/release/graphite.exe")
+          if ($null -eq $icon) { throw "Missing icon" }
+          $icon.Dispose()
           $env:GRAPHITE_SMOKE='1'
           $app=Start-Process -FilePath "$PWD/target/release/graphite.exe" -PassThru
           if (!$app.WaitForExit(45000)) { $app.Kill(); throw 'WebView2 settings test timeout' }
           if ($app.ExitCode -ne 0) { throw "Desktop startup failed $($app.ExitCode)" }
-          Compress-Archive -Path src,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath ../Graphite-source.zip
+          Compress-Archive -Path src,build.rs,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath ../Graphite-source.zip
           Copy-Item target/release/graphite.exe Graphite.exe
           (Get-FileHash Graphite.exe).Hash + '  Graphite.exe' | Set-Content SHA256.txt
           Compress-Archive -Path Graphite.exe,SHA256.txt,LICENSE,README.txt -DestinationPath ../Graphite-Win64.zip
@@ -44,6 +48,6 @@ jobs:
         with:
           name: graphite
       - run: |
-          gh release create "graphite-0.4.0-$GITHUB_RUN_NUMBER" Graphite-*.zip --prerelease --latest=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.4.0 · Windows x64" --notes "Тестовая версия. Графитовая тема, измерение выделенной VRAM через DXGI, диагностика источников. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
+          gh release create "graphite-0.4.1-$GITHUB_RUN_NUMBER" Graphite-*.zip --prerelease --latest=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.4.1 · Windows x64" --notes "Тестовая версия. Встроенные кнопки окна, адаптивная сетка и значок HUILOV. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
         env:
           GH_TOKEN: ${{ github.token }}

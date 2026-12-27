@@ -1,6 +1,6 @@
 [package]
 name="graphite"
-version="0.4.0"
+version="0.4.1"
 edition="2021"
 [dependencies]
 tiny_http="0.12"
@@ -18,3 +18,6 @@ windows = { version = "=0.61.3", features = ["Win32_Graphics_Dxgi","Win32_Graphi
 
 wry = "=0.47.2"
 tao = "0.30"
+
+[build-dependencies]
+winresource = "0.1"
