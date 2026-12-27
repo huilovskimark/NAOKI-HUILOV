@@ -1,0 +1,209 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HUILOV • Graphite</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#122129;color:#fff6eb;font:15px "Segoe UI",Arial,sans-serif;color-scheme:dark}#art{position:fixed;width:100%;height:100%;z-index:-2}body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#071419ca,transparent 90%),linear-gradient(transparent 52%,#08171cc9);z-index:-1}
+aside{position:fixed;inset:0 auto 0 0;background:#091920e8;width:228px;padding:36px 16px;display:flex;flex-direction:column;gap:6px;overflow:auto}b{font:bold italic 24px Arial;letter-spacing:-1px;margin:0 12px 36px}i,a{color:#ffbe91;text-decoration:none}small{display:block;color:#ccd3d2;font-size:13px;line-height:1.5}aside small,.eyebrow{letter-spacing:2px;font-size:11px;font-weight:600;margin:24px 12px 8px;color:#b4c4c5}
+button,input,select{border:1px solid #ffffff24;border-radius:10px;background:#22323aeb;padding:12px 17px;color:inherit;font:inherit;transition:.18s}button,select{cursor:pointer}button:hover{background:#48616a}button:disabled{opacity:.6;cursor:default}aside button{text-align:left;background:none;border:0;padding:13px}button span{font:12px monospace;opacity:.6;margin-right:12px}.active,.primary,.primary:hover{background:#ffca9f;color:#17232b;font-weight:600}.primary:hover{filter:brightness(1.1)}
+main{margin-left:228px;padding:5vh 5vw;max-width:1250px}section{animation:enter .24s ease-out}.glass{border:1px solid #ffffff2b;background:#0d2028df;padding:24px 30px;border-radius:22px;box-shadow:0 12px 60px #0002}.row,header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.row{border-top:1px solid #ffffff20;padding:13px 0}.row>div{max-width:60%;overflow-wrap:anywhere}.row select{width:36%}header{margin:0 0 23px}footer{margin:20px 0}h1{font-size:clamp(58px,8vw,114px);letter-spacing:-.065em;line-height:.92;margin:20px 0 36px}h2{font-size:34px;letter-spacing:-1px;margin:0}h3{margin:0 0 4px;font-size:17px}p{line-height:1.5}#hero{min-height:60vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}#hero .eyebrow{margin-left:0;color:#ffe1c2}#notice{position:fixed;bottom:18px;right:18px;background:#13262e;border-radius:12px;padding:16px;max-width:480px;box-shadow:0 3px 40px #0007}#notice:empty{display:none}#fields{max-height:49vh;overflow:auto;scrollbar-width:thin;padding-right:8px}input{flex:1;min-width:130px}#other{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:24px}a:hover{text-decoration:underline}
+@keyframes enter{from{opacity:0;transform:translateY(7px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media(max-width:850px){aside{position:static;flex-direction:row;width:100%;padding:10px}aside>*{white-space:nowrap}aside small,aside b,aside a{display:none}main{margin:0;padding:12px}.glass{padding:18px}.row select{width:100%}.row>div{max-width:100%}}
+aside{background:linear-gradient(112deg,#27313bba,transparent 42%),linear-gradient(#121c25fa,#0d151cf7);box-shadow:inset -1px 0 #ffffff10,8px 0 32px #0003}
+aside b{color:#fff5eb;text-shadow:0 1px #b3a9a0,0 3px 5px #0009}
+aside i{color:#ffb079;text-shadow:0 2px #974520,0 0 20px #ff98434d}
+aside button{display:flex;align-items:center;gap:13px;border:1px solid transparent;border-radius:10px;padding:13px}
+aside button:nth-of-type(3){margin-top:20px}
+aside button.active,aside button.active:hover{background:linear-gradient(105deg,#49372f,#2c2929);border-color:#ffbd8d30;color:#ffcca4;box-shadow:inset 0 1px #ffffff21,inset 3px 0 #ffad71,0 2px 1px #080b10,0 5px 14px #0004}
+aside svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+h1{text-shadow:0 1px #eccfba,0 2px #c09882,0 3px #957361,0 7px 12px #15121952,0 18px 38px #09090d66}
+h2,h3{color:#fff6ed;text-shadow:0 2px 3px #0006}
+main>header small{color:#eee8df;text-shadow:0 2px 4px #000c}
+.glass{border:1px solid #080f17;background:radial-gradient(ellipse at 92% 0%,#fed1ad0d,transparent 44%),linear-gradient(135deg,#26323cf7,#151e27f5 50%,#111a22f7);box-shadow:inset 0 1px #ffffff36,inset 1px 0 #ffffff0d,0 3px 0 #0b1118,0 7px 13px #02050955,0 22px 54px #02050955;border-radius:19px}
+#hero+.glass{background:linear-gradient(140deg,#25343dec,#101a22db)}
+main button,main select,#notice{border:1px solid #0d141b;border-radius:9px;background:linear-gradient(#3b4956,#2b3641 70%,#28323c);box-shadow:inset 0 1px #ffffff36,inset 0 0 0 1px #ffffff08,0 2px 0 #0c131b,0 4px 7px #0005;color:#f4f6f9;text-shadow:0 1px 2px #0006;transition:transform .12s,box-shadow .12s,filter .12s}
+main button.primary,main button.primary:hover:enabled{background:linear-gradient(175deg,#ffe1bb 0%,#ffc293 44%,#ffab71 100%);border-color:#723d25;color:#311c10;text-shadow:0 1px #fff5;box-shadow:inset 0 1px #fff5da,inset 0 -1px #ffbd87,0 3px 0 #a55833,0 4px 1px #422313,0 7px 14px #0006}
+#hero .primary{padding:15px 25px;font-size:17px;border-radius:12px}
+main button:hover:enabled{transform:translateY(-1px);filter:brightness(1.06)}
+main button:enabled:active,main button.primary:enabled:active,aside button:enabled:active{transform:translateY(2px);filter:brightness(.95);box-shadow:inset 0 3px 5px #0003,0 1px 2px #0005;transition-duration:45ms}
+#q,#fields{background:#0e161fc2;border:1px solid #090e13;box-shadow:inset 0 3px 8px #0005,0 1px #ffffff21;border-radius:11px}
+#fields{padding:0 6px 10px;scrollbar-gutter:stable}
+#fields h4{position:sticky;top:0;z-index:1;margin:0;background:linear-gradient(#303c47,#24313b);box-shadow:inset 0 1px #ffffff23,0 2px 5px #0006;padding:12px 15px;border-radius:6px;color:#ffc599}
+#fields label{padding:11px 14px;border-bottom:1px solid #070d13;box-shadow:0 1px #ffffff0b}
+#fields .chosen select{color:#ffd3b1;border-color:#ca9767}
+#changed{min-width:0;accent-color:#ffbc88}
+main select{background-color:#293642;cursor:pointer}option{background:#25313c;color:white}
+:focus-visible{outline:2px solid #ffbc88;outline-offset:3px}
+#list .row{box-shadow:0 1px #ffffff0c;border-bottom:1px solid #0005;padding:16px 0}
+#list .row:last-child{box-shadow:none;border:0}
+#list .actions{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}.actions select{width:auto;min-width:180px}
+#source{display:flex;align-items:center;gap:12px;margin-top:auto;padding:12px 15px;color:#f3fbff;background:linear-gradient(170deg,#3e7796,#23516e 78%);border:1px solid #0b2334;border-radius:10px;text-decoration:none;font-weight:600;box-shadow:inset 0 1px #c4edff70,inset 0 -1px #91dcff26,0 3px #112f44,0 5px 10px #0007;text-shadow:0 1px 2px #0005;transition:filter .15s,transform .1s,box-shadow .1s}
+#source svg{fill:#effaff;stroke:none;width:22px;height:22px;filter:drop-shadow(0 2px 2px #05233980)}
+#source:after{content:"↗︎";margin-left:auto;color:#bce5ff}
+#source:hover{filter:brightness(1.15);transform:translateY(-1px)}
+#source:active{transform:translateY(2px);box-shadow:inset 0 3px 5px #0005,0 1px #112f44}
+@media(max-width:850px){aside button:nth-of-type(3){margin-top:0}#source{font-size:0;gap:0;flex:none;margin:auto 5px;padding:10px;position:sticky;right:0}#source:after{display:none}}
+@media(prefers-reduced-motion:reduce){#source,main button,aside button,main select{transition:none!important;transform:none!important}}
+:root{--silver:#d4dae4;--ink:#101115;--deep:#191b20;--edge:#343841;--fog:#abb2bf}
+body{background:var(--ink);color:#f3f5f8;font:14px "Segoe UI",Arial,sans-serif}
+body:before,#art{display:none}
+aside{position:sticky;top:0;z-index:5;height:auto;width:100%;flex-direction:row;align-items:center;gap:20px;padding:13px 3vw;background:#191b20f9;border-bottom:1px solid var(--edge);box-shadow:0 3px 15px #0004}
+aside b{margin:0;display:flex;align-items:center;gap:9px;font:800 18px Arial;letter-spacing:.4px}
+aside b svg{width:34px;height:34px;stroke:none;fill:none}
+#nav{display:flex!important;gap:3px;background:#101115;border:1px solid #2e3239;border-radius:10px;padding:3px}
+aside button:nth-of-type(n){padding:9px 14px;margin:0;gap:8px;border-radius:7px;white-space:nowrap;font-size:14px}
+aside button.active,aside button.active:hover{background:linear-gradient(#424751,#30343c);border-color:#505661;color:white;box-shadow:inset 0 1px #ffffff25,0 2px 4px #0006}
+#source{margin:0 0 0 auto;font-size:14px;gap:8px;padding:9px 14px;color:#edf1f7;border:1px solid #454a54;box-shadow:inset 0 1px #ffffff18,0 2px 4px #0007;background:linear-gradient(#343943,#242831)}
+main{margin:auto;padding:18px 3vw 40px;max-width:1360px}
+main>header{padding:0 4px;margin-bottom:18px}
+main>header small,small{color:var(--fog);text-shadow:none}
+.glass{background:#191b20;border:1px solid var(--edge);box-shadow:inset 0 1px #ffffff08,0 10px 32px #0002;border-radius:14px;padding:22px}
+h2{font-size:24px;letter-spacing:-.4px}h2,h3{color:#f1f3f6}
+main button,main select,#notice{background:linear-gradient(#343841,#282b32);color:#e6eaf1;border:1px solid #454a54;padding:9px 14px;border-radius:8px;box-shadow:inset 0 1px #ffffff12,0 2px 3px #0004}
+main button.primary,main button.primary:hover:enabled{background:linear-gradient(#edf0f6,#b8c0cc);border:1px solid #d3d9e2;box-shadow:inset 0 1px white,0 2px #6d7480,0 4px 8px #0005;color:#14171d;font-weight:600}
+main button:disabled{background:#24272e;color:#bbbfc9;border-color:#363a44;box-shadow:none}
+a{color:#c0cadb}
+#hero{position:relative;overflow:hidden;isolation:isolate;min-height:335px;border-radius:16px;margin-bottom:18px;border:1px solid #414650;background:linear-gradient(115deg,#24272e,#131519);padding:40px}
+#hero .eyebrow{color:#c7ccd6;margin:0;letter-spacing:3px}
+#hero h1{font-size:clamp(42px,6.5vw,90px);font-weight:850;line-height:1;letter-spacing:-.055em;margin:16px 0 30px;color:#eff1f6;text-shadow:0 2px #878d99,0 8px 18px #0006}
+#hero #art{display:block;position:absolute;width:100%;height:100%;inset:0;z-index:-2;filter:grayscale(1) contrast(1.14);opacity:.8}
+#hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#15181efc 0%,#181b21d9 28%,#23283422 75%);z-index:-1}
+#hero+.glass{background:#191b20}
+#hero .primary{padding:12px 22px;font-size:15px;border-radius:9px}
+#sections{display:flex;overflow:auto;gap:22px;border-bottom:1px solid #343841;margin-bottom:18px}
+#sections button{white-space:nowrap;border:0;border-radius:0;box-shadow:none;background:transparent;color:#afb5c0;padding:12px 2px}
+#sections .active{color:white;box-shadow:inset 0 -2px var(--silver)}
+#fields,#q{background:#121418;border-color:#30343b;box-shadow:inset 0 2px 4px #0003}
+#fields{max-height:55vh}
+#fields h4{color:#e3e8f0;background:#26292f;box-shadow:0 2px 5px #0003}
+#fields label{border-color:#2c3036;box-shadow:none}
+#fields .chosen select{border-color:#8993a4;color:white}
+#changed{accent-color:#c7ceda}
+#list .row{box-shadow:none;border-bottom:1px solid #343841;padding:14px 0}
+#list .actions{align-items:center}
+#list .actions select{min-width:166px}
+option{background:#24272e}
+progress{width:100%;accent-color:#d0d7e3;display:block;height:7px;margin-top:7px}
+:focus-visible{outline-color:#c5cfe2}
+@media(max-width:780px){aside{gap:7px;padding:9px;overflow-x:auto}aside b{font-size:0;gap:0}aside button:nth-of-type(n){padding:8px;font-size:13px}aside button svg{display:none}#source{font-size:0;gap:0;padding:8px;position:static}#source:after{display:none}#hero{padding:24px}#sections{gap:14px}.glass{padding:14px}.row>div{max-width:100%}}
+body{background:#0d0e10}aside{background:#111216;overflow-x:auto}aside #nav button{font-weight:800;text-transform:uppercase;font-style:italic;white-space:nowrap;border-radius:5px;transform:skew(-7deg);font-size:13px;padding:10px}aside #nav .active{background:#edf0f5;color:#131419}aside #nav svg{display:none}#source{flex-shrink:0}.glass{background:#121316;border-radius:8px;padding:18px}#presets{display:flex;gap:9px;overflow:auto;padding:5px}#presets button{flex:1;white-space:nowrap;font:bold italic 16px Arial;transform:skew(-9deg);padding:13px;border:none;background:linear-gradient(120deg,#25262b,#30333a)}#presets button.selected{background:#f3f4f6;color:#111}#grid{display:grid;grid-template-columns:1fr 280px;gap:20px}#grid>div{min-width:0}#summary{border:1px solid #383a40;background:#101113;border-radius:10px;padding:16px;align-self:start}#summary select{width:100%;font-size:13px}#summary p{line-height:1.6}#fields h4{background:#17181b;padding:12px}#fields .row{padding:9px 12px}#updates{cursor:pointer;text-decoration:underline dotted}#sections button{font-weight:600}#fields select{max-width:48%}
+@media(max-width:930px){#grid{display:flex;flex-direction:column-reverse}#summary{width:100%}#summary p{display:none}aside #nav button{font-size:11px;padding:7px}}
+</style>
+<!--art-->
+<aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a></aside>
+<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.3.1 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
+<script>
+const $=id=>document.getElementById(id)
+ /*paint*/
+const schema=SCHEMA_JSON,projects=PROJECTS_JSON,names=['Главная','Сборки','Экран','Графика','Игра','Управление','Дополнительно','Лаунчер'],repos=['recompdev/tequila','sammwyy/xvalkyrie','rpatty-dev/PercyScarlett','OnlyMoisties/GTA6-BootTest'],titles=['Tequila','XValkyrie','PercyScarlett','GTA6 BootTest']
+let current=0,p={},before,states=[],timer,busy=false
+const note=t=>{clearTimeout(timer);$('notice').textContent=t;timer=setTimeout(()=>$('notice').textContent='',6500)}
+async function api(action,id=0,extra={}){
+ const r=await fetch('/',{method:'POST',headers:{'X-Session':location.hash.slice(1)},body:JSON.stringify({action,id,...extra})})
+ const j=await r.json();if(j.error)throw Error(j.error);return j
+}
+window.onunhandledrejection=e=>note(e.reason.message)
+let gpu='GPU не определён'
+try{let gl=document.createElement('canvas').getContext('webgl'),ext=gl.getExtension('WEBGL_debug_renderer_info');if(ext)gpu=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \([^,]+, /,'').split(/ Direct3D| Vulkan|, /)[0]}catch{}
+$('machine').textContent=gpu+'   ·   '+screen.width+' × '+screen.height+'   ·   '+navigator.hardwareConcurrency+' потоков'
+const pins={4:['v2026.12.08.01',4428],5:['vodka-continued-1.1.2-beta.3',21927]},pick={}
+repos.push('TrustNo1/Darner','ClemEsBot1/vodka-continued','larp-more-better/larp-more-better')
+titles.push('Darner','VODKA Continued','LARP More Better')
+const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z','M2 4H22V17H2Z M12 17V21M8 21H16','M3 4H21V20H3Z M3 16L9 10L14 15L17 12L21 16','M3 10V3H10M14 3H21V10M21 14V21H14M10 21H3V14','M5 6H19L22 19H18L15 15H9L6 19H2Z M7 9V13M5 11H9M16 11H17','M2 13H7L10 5L14 19L17 12H22']
+repos.push('huilovskimark/NAOKI-HUILOV');titles.push('HUILOV');let lastTab=3;const scene=$('art').outerHTML;$('art').remove();
+let cards=[],card=0
+const capacity=()=>cards[card]?.bytes/1073741824||0
+const memory=()=>capacity()?capacity().toLocaleString('ru',{maximumFractionDigits:2})+' ГиБ выделенной VRAM':'Объём VRAM неизвестен'
+function showCard(){
+ if(cards.length)$('machine').textContent=cards[card].name+' · '+memory()+' · '+navigator.hardwareConcurrency+' потоков'
+}
+$('updates').onclick=()=>page(1)
+const tabs=[3,8,9,10,1]
+;['Настройки','Сохранения','Моды','Система','Сборки'].forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(icons[i]||'')+'"/></svg>'+n;b.onclick=()=>page(i===0?lastTab:tabs[i]);$('nav').append(b)})
+let job={}
+async function poll(){
+ if(busy)return
+ busy=true
+ try{
+ let r=await api('status'),s=r.active.map((current,i)=>({current,latest:r.latest[i],previous:r.previous[i]}))
+ let changed=JSON.stringify(s)!==JSON.stringify(states)||JSON.stringify(job)!==JSON.stringify(r.job);states=s;job=r.job
+ let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&x.latest.hash!==x.current.hash).length
+ $('updates').textContent=job.busy?'Установка · '+titles[job.id]:count?'Других версий — '+count:s.some(x=>!x.latest)?'Проверка обновлений…':s.some(x=>x.latest.error)?'Ошибки источников · '+s.filter(x=>x.latest.error).length+' →':'Обновления проверены'
+ if(changed&&current<2)page(current)
+ }finally{busy=false}
+}
+function reason(i,e){
+ if(e.includes('404'))return i===7?'GitHub не нашёл опубликованный релиз HUILOV (404)':'Релиз не найден (404)'
+ if(/403|429/.test(e))return e+' · доступ ограничен или исчерпан лимит запросов'
+ return e
+}
+function builds(){
+ for(let i of [7,4,5,6,0,1,2,3]){
+ let repo=repos[i],s=states[i],a=s?.latest,c=s?.current,el=document.createElement('div');el.className='row'
+ el.innerHTML='<div><h3>'+titles[i]+'</h3><a href="https://'+(pins[i]?'git.gtahub.st':'github.com')+'/'+repo+'/releases'+(pick[i]?'#release-'+pins[i][1]:'')+'" target="_blank" rel="noreferrer">'+repo+' ↗︎</a><small></small></div>'
+ el.querySelector('small').textContent=(c?'Установлено '+c.tag+'  ·  ':'')+(pick[i]?'Версия по ссылке':(a?.error?reason(i,a.error):'')||(a?a.tag+'   /   '+a.mb+' МБ':'Проверка…'))+(job.id===i?' · '+(job.message||'Загрузка…'):'')
+ let actions=document.createElement('div');actions.className='actions'
+ if(pins[i]){let v=document.createElement('select');v.setAttribute('aria-label','Версия '+titles[i]);v.add(new Option('Последняя версия',''));v.add(new Option(pins[i][0].replace('vodka-continued-',''),'1'));v.value=pick[i]?'1':'';v.onchange=()=>{pick[i]=!!v.value;page(1)};actions.append(v)}
+ if(c){let b=document.createElement('button');b.textContent='Запустить';b.onclick=()=>api('play',i);actions.append(b)}
+ if(!c||(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash)){
+ let b=document.createElement('button');b.className='primary';b.disabled=!!job.busy||!pick[i]&&!a?.hash
+ b.textContent=i===7&&!a?.hash?'Ожидает релиза':c?'Сменить версию':job.id===i&&job.message?'Повторить':'Установить'
+ b.onclick=async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}finally{b.disabled=false}}
+ actions.append(b)}
+ el.append(actions);$('list').append(el)
+ }
+}
+function page(i){
+ current=i;if(i>=2&&i<=7)lastTab=i;document.querySelectorAll('aside button').forEach((b,j)=>b.classList.toggle('active',tabs[j]===(i>=2&&i<=7?3:i)))
+ let v=$('view')
+ if(i===8||i===9){
+ v.innerHTML='<section class="glass"><h2>'+(i===8?'Сохранения':'Моды')+'</h2><p>Управление доступно в одноимённом разделе встроенного лаунчера HUILOV.</p><button class="primary" id="manage"></button></section>'
+ let ready=states[7]?.current;$('manage').textContent=ready?'Запустить HUILOV':'Перейти к сборкам';$('manage').onclick=()=>ready?api('play',7):page(1);return}
+ if(i===10){v.innerHTML='<section class="glass"><h2>Система</h2><p id="spec"></p><div id="errors"></div><button onclick="page(1)">Проверить список сборок</button></section>';$('spec').textContent=$('machine').textContent+' · '+screen.width+' × '+screen.height;states.forEach((s,j)=>{if(s.latest?.error){let d=document.createElement('p');d.textContent=titles[j]+' — '+reason(j,s.latest.error);$('errors').append(d)}});return}
+ if(!i){v.innerHTML='<section id="hero">'+scene+'<div class="eyebrow">HUILOV　 /　 GRAPHITE</div><h1>Grand Theft<br>Auto VI</h1><button class="primary" onclick="page(1)">Выбрать сборку　→</button></section><section class="glass"><header><h3>Установлено</h3><a href="https://portwatch-vi.xyz/" target="_blank" rel="noreferrer">PortWatch VI ↗</a></header><div id="list"></div></section>';states.forEach((s,j)=>{if(s.current){let b=document.createElement('button');b.textContent=titles[j]+'  ▶';b.onclick=()=>api('play',j);$('list').append(b)}});if(!$('list').childElementCount)$('list').textContent='Здесь появятся установленные проекты.';return}
+ if(i===1){
+ v.innerHTML='<section class="glass"><header><h2>Сборки</h2><a href="https://portwatch-vi.xyz/" target="_blank" rel="noreferrer">PortWatch ↗</a></header><p>Windows x64 · сторонние пакеты из GitHub и GTAHub. Проверяем SHA-256 до распаковки. Запуск вручную.</p><div id="list"></div><details><summary>Остальные проекты PortWatch · снимок 11.12.2026</summary><div id="other"></div></details></section>';builds()
+ for(let [n,r] of projects){if(repos.includes(r))continue;let d=document.createElement('div');d.textContent=n;let a=document.createElement(r?'a':'small');a.style.display='block';a.textContent=r?'Нет проверенного пакета ↗':'Нет репозитория';if(r){a.href='https://github.com/'+r+'/releases';a.target='_blank';a.rel='noreferrer'}d.append(a);$('other').append(d)}return}
+ v.innerHTML='<div id="sections">'+[3,2,5,4,7,6].map(j=>'<button onclick="page('+j+')" class="'+(i===j?'active':'')+'">'+names[j]+'</button>').join('')+'</div><section class="glass"><header><h2>'+names[i]+'</h2><button onclick="save()">Сохранить</button></header><div id="presets"></div><header><button class="primary" onclick="tune()">Настроить под мой ПК</button><button id="undo" onclick="p=before;before=null;preset=4;page(current)">Отменить подбор</button></header><header><input id="q" oninput="fields()" placeholder="Поиск по всем настройкам"><label><input type="checkbox" id="changed" onchange="fields()"> Только изменённые</label><small id="count"></small></header><div id="grid"><div id="fields"></div><section id="summary"><h3>Видеопамять</h3><select id="adapter" aria-label="Видеокарта"></select><p id="capacity"></p><hr><h3>Текущий профиль</h3><p id="details"></p></section></div><footer><small>Экспорт в settings.ini · без изменения файлов игры</small><button onclick="api(\'folder\')">Папка профиля</button></footer></section>';
+ cards.forEach((c,n)=>$('adapter').add(new Option(c.name,n)));$('adapter').hidden=!cards.length;$('adapter').value=card;$('adapter').onchange=()=>{card=+$('adapter').value;showCard();summary()}
+ ;['Макс. FPS','Производительность','Баланс','Качество','Свой вариант'].forEach((t,n)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(n===4){if(before){p=before;before=null}preset=4;fields()}else tune(n)};$('presets').append(b)})
+ fields()
+}
+const [labels,values]=RU_JSON,keys=Object.keys(schema)
+const groups=[
+[2,0,2,'Изображение'],[2,2,7,'Яркость и HDR'],[2,7,9,'Частота кадров'],[2,50,52,'Цвет и синхронизация'],
+[3,180,191,'Качество изображения'],[3,224,228,'Трассировка лучей'],[3,228,234,'Тени'],[3,30,35,'Текстуры и оптика'],[3,204,217,'Дальность детализации текстур'],[4,35,42,'Камера и цвет'],[3,47,50,'Размытие при движении'],[3,52,53,'Погода'],[3,178,180,'Освещение'],[3,192,204,'Материалы и геометрия'],[3,220,224,'Блики и текстуры'],[3,234,236,'Дополнительные эффекты'],[3,237,245,'Растительность и транспорт'],[3,245,252,'Вода'],[3,252,255,'Оружие, тени и карта'],[3,256,258,'Время суток и текстуры'],
+[3,9,15,'Масштабирование'],[3,15,25,'Нейросетевая обработка'],[3,25,30,'Генерация кадров'],[3,45,47,'Сглаживание'],
+[5,53,55,'Быстрые клавиши'],[5,57,58,'Панель'],[5,59,63,'Стики'],[5,63,68,'Подсветка'],[5,68,76,'Звук и вибрация'],[5,76,82,'Адаптивные курки'],[5,82,93,'Сенсорная панель'],...['Пешком','За рулём','На воде','В полёте','Управление дроном'].map((v,i)=>[5,93+i*16,109+i*16,v]),[5,173,177,'Дополнительные кнопки'],
+[6,177,178,'Частота кадров'],[4,42,45,'Город'],[6,217,220,'Подгрузка текстур'],[7,55,57,'Мониторинг'],[7,58,59,'Оповещения'],[6,191,192,'Вычисления'],[6,236,237,'Передача данных'],[6,255,256,'Затенение']]
+function summary(){
+ $('capacity').textContent=memory()
+ $('details').textContent=['texture_quality','frame_rate','resolution'].map(k=>labels[k]+' · '+(values[p[k]]||p[k]||'auto')).join(' / ')
+ document.querySelectorAll('#presets button').forEach((b,i)=>b.classList.toggle('selected',i===preset))
+}
+let preset=4
+function fields(){
+ summary()
+ let q=$('q').value.trim().toLowerCase(),f=$('fields'),total=0;f.replaceChildren();$('undo').disabled=!before
+ for(let [i,a,b,title] of groups){
+ if(!q&&i!==current)continue
+ let list=keys.slice(a,b).filter(k=>!k.startsWith("neural_rendering_")||p.neural_rendering==="on").filter(k=>(title+' '+labels[k]+' '+k+' '+k.replaceAll('_',' ')).toLowerCase().includes(q)&&(!$('changed').checked||p[k]))
+ if(!list.length)continue
+ let h=document.createElement('h4');h.textContent=title;f.append(h)
+ for(let k of list){
+ let row=document.createElement('label');row.className='row'+(p[k]?' chosen':'');row.textContent=labels[k]
+ let s=document.createElement('select');s.dataset.key=k;s.add(new Option('auto',''))
+ for(let x of schema[k])s.add(new Option(values[x],x))
+ s.value=p[k]||'';s.onchange=()=>{if(s.value)p[k]=s.value;else delete p[k];row.classList.toggle('chosen',!!s.value);preset=4;summary();if(k==='neural_rendering'||!s.value&&$('changed').checked){let top=f.scrollTop;fields();f.scrollTop=top}}
+ row.append(s);f.append(row);total++
+ }}
+ $('count').textContent=total+' из '+keys.length;f.scrollTop=0;if(!total)f.textContent='Нет подходящих настроек'
+}
+async function save(){await api('save',0,{profile:p});note('Профиль и settings.ini сохранены в HuilovRust')}
+function tune(n){
+ before??={...p};let mid=/RTX|RX [67]\d\d\d/i.test(gpu)&&navigator.hardwareConcurrency>=8
+ let v=capacity();preset=n??(v>=12&&navigator.hardwareConcurrency>=12?3:v>=7&&navigator.hardwareConcurrency>=8?2:v?1:mid?2:1)
+ let quality=['low','low','medium','high'][preset]
+ function put(k,x){if(schema[k]?.includes(x))p[k]=x}
+ for(let k in schema){if(k.endsWith('_quality'))put(k,quality);if(k.startsWith('rt_'))put(k,'off')}
+ put('resolution',schema.resolution.find(x=>x===screen.width+'x'+screen.height)||'1920x1080');put('frame_rate',preset===0?'120':'60');put('motion_blur','off');put('display_mode','borderless');put('frame_pacing','on')
+ put('texture_quality',v&&v<6?'low':quality);fields();note('Подбор настроек · '+memory())
+}
+api('profile').then(x=>{cards=x.adapters||[];card=cards.reduce((b,c,i)=>c.bytes>cards[b].bytes?i:b,0);showCard();p=x.p||{};page(3);poll();setInterval(poll,1500)})
+</script></html>

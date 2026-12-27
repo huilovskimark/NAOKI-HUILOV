@@ -1,0 +1,45 @@
+name: Graphite Windows
+on:
+  push:
+    branches: [main]
+    paths: ['graphite-client/**', '.github/workflows/graphite-client.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 "https://api.github.com/repos/$env:GITHUB_REPOSITORY/tarball/$env:GITHUB_SHA" -o repo.tar.gz
+          if ($LASTEXITCODE) { exit 1 }
+          tar -xzf repo.tar.gz --strip-components=1
+          if ($LASTEXITCODE) { exit 1 }
+          cd graphite-client
+          cargo test
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --release --locked
+          if ($LASTEXITCODE) { exit 1 }
+          Compress-Archive -Path src,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath ../Graphite-source.zip
+          Copy-Item target/release/graphite.exe Graphite.exe
+          (Get-FileHash Graphite.exe).Hash + '  Graphite.exe' | Set-Content SHA256.txt
+          Compress-Archive -Path Graphite.exe,SHA256.txt,LICENSE,README.txt -DestinationPath ../Graphite-Win64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graphite
+          path: Graphite-*.zip
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: graphite
+      - run: |
+          gh release create "graphite-0.3.1-$GITHUB_RUN_NUMBER" Graphite-*.zip --prerelease --latest=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.3.1 · Windows x64" --notes "Тестовая версия. Графитовая тема, измерение выделенной VRAM через DXGI, диагностика источников. Локальный интерфейс открывается в браузере. Экспорт профиля в settings.ini. Без цифровой подписи."
+        env:
+          GH_TOKEN: ${{ github.token }}

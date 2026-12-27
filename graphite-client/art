@@ -1,0 +1,7 @@
+<svg id="art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#183948"/><stop offset=".46" stop-color="#a17a77"/><stop offset=".66" stop-color="#ff9267"/><stop offset="1" stop-color="#28444c"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#b27966"/><stop offset="1" stop-color="#183541"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".61" numOctaves="2" stitchTiles="stitch"/></filter></defs>
+<rect width="1440" height="900" fill="url(#sky)"/><circle cx="1025" cy="410" r="139" fill="#ffdda1"/>
+<path fill="#e89b80" opacity=".8" d="M640 433l590-9 120 8zm220 26 490-8 95 9zm-50-89 270-7-170-2z"/>
+<g id="city"></g><path fill="#142933" d="M0 610L1440 570V640H0Z"/><path fill="url(#sea)" d="M0 625H1440V900H0Z"/><g id="light"></g>
+<path d="M-20 565Q640 645 1470 534" fill="none" stroke="#10252d" stroke-width="13"/><path d="M0 900V650L480 760 960 860 1440 713V900Z" fill="#0c2027"/>
+<g id="palms" fill="#0d2126"></g><rect width="1440" height="900" filter="url(#grain)" opacity=".09"/></svg>
