@@ -1,0 +1,27 @@
+name: Publish HUILOV desktop 4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/huilov-desktop-4.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Windows package from HUILOV build 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17987321859/zip" > package.zip
+          echo '1dd65ba2c50993d2fe8bcb24bbd7d4789ebd9ee843e5b4937f91d830149c7dc5  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          sha256sum -c src.sha256
+          unzip -tq HUILOV-Win64.zip
+          unzip -p HUILOV-source.zip vodka/launcher/src-tauri/src/main.rs | grep -F 'https://t.me/+MlQ0JNCkeTBmNDQy'
+          unzip -p HUILOV-source.zip vodka/launcher/src-tauri/src/main.rs | grep -F 'https://github.com/huilovskimark/NAOKI-HUILOV/releases/latest'
+          unzip -p HUILOV-Win64.zip vodka-launcher.exe | grep -aFq 'https://t.me/+MlQ0JNCkeTBmNDQy'
+          sha256sum HUILOV-*.zip > SHA256SUMS.txt
+          gh release create huilov-092-4 HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "HUILOV · Windows x64 · 4" --notes "На основе VODKA 0.9.2, GPL-3.0-or-later. Иконка HUILOV, ссылки проекта, Telegram и GitHub Issues. Обновления через Graphite. Сборка 52134361711 из 75798c12e965e96c72ff3e9c3e358bd73948d0ae6e7d3e42a6c1208bc0fda52a. Без цифровой подписи."
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name, (.assets[] | [.name,.size,.digest] | @tsv)'
