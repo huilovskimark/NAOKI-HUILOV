@@ -1,0 +1,95 @@
+[
+  {
+    "repo": "recompdev/tequila",
+    "tag_name": "v0.8.1",
+    "published_at": "2026-12-28T04:35:43Z",
+    "assets": [
+      {
+        "name": "tequila-win64.zip",
+        "browser_download_url": "https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip",
+        "digest": "sha256:402421577603b721ce4e5a10e9f198088f7848bdd01b7f2a6c56e83843f5db10",
+        "size": 70230247
+      }
+    ]
+  },
+  {
+    "repo": "sammwyy/xvalkyrie",
+    "tag_name": "0.1.0",
+    "published_at": "2026-11-29T06:48:33Z",
+    "assets": [
+      {
+        "name": "XValkyrie-Win-x86_64-Portable.zip",
+        "browser_download_url": "https://github.com/sammwyy/xvalkyrie/releases/download/0.1.0/XValkyrie-Win-x86_64-Portable.zip",
+        "digest": "sha256:ca819a7ae293a23e95059b5323a4cf3c88c2fde2b2c951a192eaf9b9f89864c6",
+        "size": 18315966
+      }
+    ]
+  },
+  {
+    "repo": "rpatty-dev/PercyScarlett",
+    "tag_name": "v1.0.1",
+    "published_at": "2026-11-29T15:28:58Z",
+    "assets": [
+      {
+        "name": "PercyScarlett_v1.0.1_runtime_Win64.zip",
+        "browser_download_url": "https://github.com/rpatty-dev/PercyScarlett/releases/download/v1.0.1/PercyScarlett_v1.0.1_runtime_Win64.zip",
+        "digest": "sha256:b924f62e2d78201040f649bfd8380e7cce485f9df927a7dc197b1f899c5ddff1",
+        "size": 6869098
+      }
+    ]
+  },
+  {
+    "repo": "OnlyMoisties/GTA6-BootTest",
+    "tag_name": "v0.1.0",
+    "published_at": "2026-11-23T17:26:17Z",
+    "assets": [
+      {
+        "name": "GTA6-BootTest-v0.1.0-win64.zip",
+        "browser_download_url": "https://github.com/OnlyMoisties/GTA6-BootTest/releases/download/v0.1.0/GTA6-BootTest-v0.1.0-win64.zip",
+        "digest": "sha256:9d193b66e71dc31173001e45c578e7382808a2d259efd62d1cb043798c53e8e9",
+        "size": 656298
+      }
+    ]
+  },
+  {
+    "repo": "larp-more-better/larp-more-better",
+    "tag_name": "v0.9.1",
+    "published_at": "2026-12-26T16:25:13Z",
+    "assets": [
+      {
+        "name": "LarpMoreBetter-0.9.1.zip",
+        "browser_download_url": "https://github.com/larp-more-better/larp-more-better/releases/download/v0.9.1/LarpMoreBetter-0.9.1.zip",
+        "digest": "sha256:a44db6623a56bd8c9e6d87cfacc866fbc35ff859baed8e57d44129235f164867",
+        "size": 243012536
+      }
+    ]
+  },
+  {
+    "repo": "DKSus17/Suspect",
+    "tag_name": "v3.0.1",
+    "published_at": "2026-12-27T20:51:31Z",
+    "assets": [
+      {
+        "name": "Suspect-Launcher.exe",
+        "browser_download_url": "https://github.com/DKSus17/Suspect/releases/download/v3.0.1/Suspect-Launcher.exe",
+        "digest": "sha256:d147d1794ef2425a37888153bdc3fff8b9a3220ca188808073e6439878fa5462",
+        "size": 21131264
+      }
+    ]
+  },
+  {
+    "repo": "huilovskimark/NAOKI-HUILOV",
+    "tag_name": "huilov-core-1-1",
+    "assets": [
+      {
+        "name": "HUILOV-Win64.zip",
+        "size": 27582934,
+        "digest": "sha256:61e984a26a4cfa0be512d7b3e4393359a2b843efed4371b6f0de5c15c2e40fd7",
+        "browser_download_url": "https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-1/HUILOV-Win64.zip"
+      },
+      {
+        "name": "HUILOV-source.zip"
+      }
+    ]
+  }
+]

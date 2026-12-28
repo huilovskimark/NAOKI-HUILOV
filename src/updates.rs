@@ -28,8 +28,7 @@ fn choose(list:&V)->R<V>{
  candidates.into_iter().max_by_key(|(k,_)|*k).map(|(_,v)|v).ok_or("Не найден проверяемый релиз Graphite".into())
 }
 fn latest()->R<V>{
- let r=request_repo(8,format!("https://api.github.com/repos/{REPO}/releases?per_page=40"),REPO)?;
- choose(&serde_json::from_reader(r.into_reader().take(6000000))?)
+ choose(&catalog::channel()?)
 }
 fn extract(zip:fs::File,out:&Path)->R<()>{
  let mut z=zip::ZipArchive::new(zip)?;

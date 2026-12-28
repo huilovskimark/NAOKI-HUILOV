@@ -352,13 +352,14 @@ main{max-width:1580px}
 .short #sections{height:41px}
 .short aside{height:50px}
 .short .settings .bar{min-height:46px;padding:6px 0}
+#view .pkgInfo .catalogNotice{color:#e6cca2;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 </style><!--art-->
 <aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_self" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a><div id="win">
 <button aria-label="Свернуть" title="Свернуть" onclick="nativeCmd('min')"><svg viewBox="0 0 12 12"><path d="M1 6.5h10"/></svg></button>
 <button aria-label="Развернуть или восстановить" title="Развернуть или восстановить" onclick="nativeCmd('max')"><svg viewBox="0 0 12 12"><path id="expand" d="M1.5 1.5h9v9h-9z"/><path id="restore" d="M1.5 3.5h7v7h-7zM3.5 3V1.5h7v7H9"/></svg></button>
 <button id="quit" aria-label="Закрыть" title="Закрыть" onclick="nativeCmd('close')"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
 </div></aside>
-<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><div id="transfer" hidden><span id="transferText"></span><progress id="meter" max="100" aria-label="Установка"></progress><button id="stopJob">Отменить</button></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.7.0 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
+<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><div id="transfer" hidden><span id="transferText"></span><progress id="meter" max="100" aria-label="Установка"></progress><button id="stopJob">Отменить</button></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.7.1 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
 <script>
 const $=id=>document.getElementById(id)
 function nativeCmd(msg){window.ipc?.postMessage(msg)}
@@ -435,8 +436,8 @@ async function poll(){
  if(job.busy&&!r.job.busy){if(r.job.report) reports[r.job.id]=r.job.report;note(r.job.message)}
  states=s;job=r.job;graphite=r.graphite||{};progress()
  s.slice(8,40).forEach(({latest:a},n)=>{titles[n+8]=a?.repo||'';repos[n+8]=a?.repo||''})
- let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&x.latest.hash!==x.current.hash).length
- let fixed=builtins.map(n=>s[n]||{}),errors=fixed.filter(x=>x.latest?.error).length
+ let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&!x.latest.fallback&&x.latest.hash!==x.current.hash).length
+ let fixed=builtins.map(n=>s[n]||{}),errors=fixed.filter(x=>x.latest?.error||x.latest?.fallback).length
  $('updates').textContent=graphite.ready?'Graphite обновлён · перезапустите':graphite.latest?.available?'Обновить Graphite →':graphite.error?'Ошибка проверки Graphite →':job.busy?'К сборкам →':count?'Доступно обновлений · '+count:fixed.some(x=>!x.latest)?'Проверка обновлений…':errors?'Ошибки источников · '+errors+' →':'Обновления проверены'
  if(changed&&current===1)builds()
  if(changed&&current===10)page(10)
@@ -444,7 +445,7 @@ async function poll(){
 }
 function reason(i,e){
  if(e.includes('404'))return 'Релиз не найден (404)'
- if(/403|429/.test(e))return e+' · лимит запросов или закрытый доступ'
+ if(e==='Сервер вернул HTTP 403')return e+' · доступ отклонён'
  return e
 }
 async function checkClient(install=false){
@@ -460,7 +461,7 @@ function clientCard(){
  let sig=JSON.stringify([info,prefs.autoUpdate])
  if(root.dataset.key===sig)return
  root.dataset.key=sig;root.replaceChildren()
- let text=node(root,'div','pkgInfo');node(node(text,'h3','','Graphite'),'span','ver','v'+(info.current||'0.7.0'))
+ let text=node(root,'div','pkgInfo');node(node(text,'h3','','Graphite'),'span','ver','v'+(info.current||'0.7.1'))
  let status=info.ready?'Версия '+latest.version+' установлена. Закройте и откройте Graphite.':info.installing?'Скачивание и проверка пакета…':info.busy?'Проверка GitHub…':info.error||(!latest?'Подключение…':latest.available?'Доступна версия '+latest.version:'У вас последняя версия')
  node(text,'small','',status)
  if(info.checked)node(text,'small','',checked(info.checked))
@@ -530,7 +531,10 @@ function builds(){
  link.rel='noreferrer'
  let label=(!c&&s?.external?'Внешняя версия · ':!c&&s?.found?.length?'Найдена на диске · ':'')+(c?'Установлено · '+c.tag:'')+(c&&a?.hash===c.hash?'':(c?'  /  ':'')+(pick[i]?pins[i][0]:a?.error?reason(i,a.error):a?a.tag+'  ·  '+a.mb+' МБ':'Проверка…'))
  node(info,'small','',job.busy&&job.id===i?'Идёт установка':job.id===i&&job.message&&job.message!=='Установлено'?job.message:label)
- if(a?.checked&&!a.error)node(info,'small','',checked(a.checked))
+ if(a?.fallback){
+  node(info,'small','catalogNotice',a.warning)
+  node(info,'small','',c?'Новая версия не подтверждена':a.fallback+' · проверка SHA-256 перед установкой')
+ }else if(a?.checked&&!a.error)node(info,'small','',checked(a.checked))
  let actions=node(el,'div','tools')
  if((i<8||i===40))btn(actions,a?'Проверить':'Проверяем…',async e=>{e.target.disabled=true;try{await api('refresh',i);await poll()}finally{e.target.disabled=false}},a?'refresh':'refresh spinning').disabled=!a||!!job.busy
  if((i>=8&&i<40))node(info,'small','','Закреплённый релиз')
@@ -543,9 +547,9 @@ function builds(){
  btn(actions,'Удалить',()=>confirmAction('Удалить '+titles[i]+'?', 'В корзину Windows отправятся все версии этой сборки, включая файлы, сохранения и моды внутри её папки. Сначала сохраните нужные файлы. Внешние папки останутся на месте.','В корзину',async()=>{await api('remove',i,{hash:c.hash});poll()}),'danger').disabled=!!job.busy
  btn(actions,'Запустить',async()=>{if(ex&&!ex.value)return note('Выберите EXE');let launch=await api('play',i,{exe:ex?.value});reports[i]=launch.report;builds();note(reportLabel(launch.report));if(prefs.min)nativeCmd('min')},'primary').disabled=!!job.busy&&job.id===i
  }else if((i>=8&&i<40))btn(actions,'Убрать ссылку',async()=>{await api('forget',i);poll()}).disabled=!!job.busy
- if(c&&(i<8||i===40)&&!(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash))btn(actions,'Обновить',()=>{},'upgrade').disabled=true
- if(!c||(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash)){
- let b=btn(actions,c?'Обновить':s?.external||s?.found?.length?'Скачать отдельно':'Установить',async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}catch(e){b.disabled=false;throw e}},'primary upgrade')
+ if(c&&(i<8||i===40)&&!(pick[i]?pins[i][0]!==c.tag:a?.hash&&!a.fallback&&a.hash!==c.hash))btn(actions,'Обновить',()=>{},'upgrade').disabled=true
+ if(!c||(pick[i]?pins[i][0]!==c.tag:a?.hash&&!a.fallback&&a.hash!==c.hash)){
+ let b=btn(actions,c?'Обновить':s?.external||s?.found?.length?'Скачать отдельно':a?.fallback?'Установить '+a.tag:'Установить',async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}catch(e){b.disabled=false;throw e}},'primary upgrade')
  b.disabled=!!job.busy||!pick[i]&&!a?.hash
  }
  localRow(i,s,el)
@@ -667,7 +671,7 @@ function launcher(parent){
  refresh()
 }
 const recommendations=[
- ['LeonidaFPV','Управление FPV-дроном с радиопульта. Автор указывает совместимость с VODKA 0.7.0 и новее.','0x-denzel/LeonidaFPV'],
+ ['LeonidaFPV','Управление FPV-дроном с радиопульта. Автор указывает совместимость с VODKA 0.7.1 и новее.','0x-denzel/LeonidaFPV'],
  ['CameraViewCycle','Смена камеры одной клавишей пешком и в машине. Для LARP с ViceHook, версия игры 1.0.2.1.','sebastttt/CameraViewCycle'],
  ['ViceWide','Широкоформатный экран, HUD и камера. Только для LARP More Better 0.8.1 и 0.9.1.','HukeGIT/ViceWide'],
  ['Keyboard and Mouse Settings','Переназначение клавиш, чувствительность мыши и подсказки управления для VIper.','viper-mods/mod-controls']
@@ -857,6 +861,10 @@ function smokeTest(){
  page(1);if(!$('build7')||!$('selfCard')||$('selfCard').querySelectorAll('button').length!==2)throw Error('catalog')
  if(!$('build40')||!$('build40').textContent.includes('Suspect'))throw Error('suspect')
  if(!$('build0').querySelector('.pickLink'))throw Error('no manual path')
+ states[0]={latest:{tag:'v0.8.1',hash:'test',mb:70,fallback:'Встроенный каталог',warning:'HTTP 403'}};builds()
+ if(!$('build0').querySelector('button.upgrade:enabled')||!$('build0').textContent.includes('Установить v0.8.1'))throw Error('403 install')
+ states[0].current={hash:'newer',tag:'newer'};builds()
+ if($('build0').querySelector('button.upgrade:enabled')||!$('build0').textContent.includes('Новая версия не подтверждена'))throw Error('403 downgrade')
  states[0]={found:['C:/Tequila/tequila-launcher.exe']};builds()
  if(!$('build0').querySelector('.localSlot select'))throw Error('no detected copy')
  states[0]={external:{path:'C:/Tequila/tequila-launcher.exe',exists:true}};builds()

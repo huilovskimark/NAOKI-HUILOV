@@ -83,12 +83,13 @@ fn request_repo(i:usize,mut url:String,repo:&str)->R<ureq::Response>{
         if (!allowed && url!=format!("https://api.github.com/repos/{repo}/releases?per_page=40")) || path.contains("..") || path.contains(['\\', '%']) {
             return Err("Недопустимый адрес".into());
         }
+        catalog::allow(&url)?;
         let r = client
             .get(&url)
-            .set("User-Agent", "Graphite/0.7.0")
+            .set("User-Agent", "Graphite/0.7.1")
             .call()
             .map_err(|e| match e {
-                ureq::Error::Status(n, _) => format!("Сервер вернул HTTP {n}"),
+                ureq::Error::Status(n, r) => catalog::failure(&url,n,&r),
                 _ => "Источник недоступен".into(),
             })?;
         if r.status() == 200 {
@@ -113,7 +114,7 @@ fn release(i: usize, pin: bool) -> R<V> {
         _ => "latest",
     };
     let j: V = if i==7 {
-        let all:V=serde_json::from_slice(&get(i,format!("https://api.github.com/repos/{}/releases?per_page=40",REPOS[7]),8_000_000)?)?;
+        let all=catalog::channel()?;
         let list=all.as_array().ok_or("Неизвестный ответ GitHub")?;
         list.iter().filter(|r|r["draft"]==false && r["tag_name"].as_str().is_some_and(|s|s.starts_with("huilov-core-"))).max_by_key(|r|r["published_at"].as_str().unwrap_or("").to_string())
           .or_else(||list.iter().find(|r|r["tag_name"]=="huilov-092-4")).cloned().ok_or("Нет выпуска HUILOV")?
@@ -122,6 +123,9 @@ fn release(i: usize, pin: bool) -> R<V> {
         format!("https://{api}/repos/{}/releases/{id}", repository(i)),
         4000000,
     )?)?};
+    parse_release(i,&j)
+}
+fn parse_release(i:usize,j:&V)->R<V>{
     let tag = j["tag_name"].as_str().ok_or("Нет версии")?;
     if i == 7
         && !j["assets"]
@@ -467,6 +471,7 @@ fn desktop(url: String, job: Arc<Mutex<V>>, updates: Job) -> R<()> {
 mod gpu;
 mod updates;
 mod profiles;
+mod catalog;
 mod custom;
 mod local;
 mod paths;
@@ -486,6 +491,7 @@ fn main() -> R<()> {
     let state = Arc::new(Mutex::new(initial));
     let lookup=Arc::new(Mutex::new(json!({})));
     let job = Arc::new(Mutex::new(json!({})));
+    catalog::init(&base);
     let updater=updates::Updater::start(base.clone(),std::env::var_os("GRAPHITE_SMOKE").is_some());
     let ui_updates=updater.state.clone();
     let found=Arc::new(Mutex::new(V::Null));
@@ -497,11 +503,18 @@ fn main() -> R<()> {
         let (tx,rx)=std::sync::mpsc::sync_channel::<()>(1);
         probes.push(tx);
         let shared = state.clone();
-        thread::spawn(move || loop {
-            let mut a = release(i, false).unwrap_or_else(|e| json!({"error":e.to_string()}));
-            a["checked"]=json!(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs());
-            shared.lock().unwrap()[i] = a;
-            if matches!(rx.recv_timeout(Duration::from_secs(3600)),Err(std::sync::mpsc::RecvTimeoutError::Disconnected)){break}
+        let data=base.clone();
+        thread::spawn(move || {
+            let mut manual=false;let mut last=None;
+            loop{
+                let a=catalog::probe(i,&data,manual,&mut last);
+                shared.lock().unwrap()[i]=a;
+                manual=match rx.recv_timeout(Duration::from_secs(3600)){
+                    Ok(())=>true,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout)=>false,
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected)=>break
+                };
+            }
         });
     }
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
@@ -715,6 +728,7 @@ fn main() -> R<()> {
                 "install" if cfg!(windows) => {
                     let a = state.lock().unwrap()[i].clone();
                     let pinned = b["pinned"] == true && hub(i);
+                    if a["fallback"].is_string() && active(i)["hash"].is_string(){return Err("Для обновления дождитесь свежих данных GitHub".into())}
                     if !pinned && (!a["hash"].is_string() || b["hash"] != a["hash"]) {
                         return Err("Обновите каталог".into());
                     }
