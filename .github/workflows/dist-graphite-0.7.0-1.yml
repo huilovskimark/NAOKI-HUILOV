@@ -1,0 +1,28 @@
+name: Ship graphite-0.7.0-1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-graphite-0.7.0-1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned Graphite build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18085728922/zip" > package.zip
+          echo '4d0fc38f6b7a3717ffdaba202564ec9b31b66941660965037eed4a9469a45882  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq Graphite-Win64.zip
+          unzip -tq Graphite-source.zip
+          unzip -q Graphite-Win64.zip -d check; (cd check && cut -d ' ' -f 1 SHA256.txt | awk '{print $1, " Graphite.exe"}' | sha256sum -c -)
+          unzip -Z1 Graphite-source.zip | grep -Fx src/profiles.rs; unzip -Z1 Graphite-source.zip | grep -Fx mapping.json
+          sha256sum Graphite-*.zip > SHA256SUMS.txt
+      - name: Release only the verified pair
+        run: |
+          gh release create graphite-0.7.0-1 Graphite-Win64.zip Graphite-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Graphite 0.7.0 · Windows x64" --notes "Адаптивный интерфейс, кнопки обновлений, меню управления и перенос совместимых параметров INI / JSON / TOML. Закройте сборку перед сохранением. Резервная копия предыдущего конфига хранится рядом с ним в .graphite.bak. Автообновление лаунчера включено по умолчанию. Без цифровой подписи. Полный исходный код сборки — https://github.com/$GITHUB_REPOSITORY/tree/38653a6145cceaa78da849698a12d7cb7a34e9a7b9f809c5e48d653eda8bfa2b"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/graphite-0.7.0-1" --jq '.assets[] | [.name,.size,.digest] | @tsv'
