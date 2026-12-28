@@ -85,7 +85,7 @@ fn request_repo(i:usize,mut url:String,repo:&str)->R<ureq::Response>{
         }
         let r = client
             .get(&url)
-            .set("User-Agent", "Graphite/0.6.0")
+            .set("User-Agent", "Graphite/0.7.0")
             .call()
             .map_err(|e| match e {
                 ureq::Error::Status(n, _) => format!("Сервер вернул HTTP {n}"),
@@ -466,6 +466,7 @@ fn desktop(url: String, job: Arc<Mutex<V>>, updates: Job) -> R<()> {
 
 mod gpu;
 mod updates;
+mod profiles;
 mod custom;
 mod local;
 mod paths;
@@ -566,9 +567,9 @@ fn main() -> R<()> {
                     let chosen=picked.as_ref().is_some_and(|(n,p)|*n==i&&p==Path::new(path));
                     let known=found.lock().unwrap()[i].as_array().is_some_and(|v|v.iter().any(|p|p==path));
                     if !chosen&&!known{return Err("Выберите путь повторно".into())}
-                    local::bind(&base,i,Path::new(path))?;picked=None;
+                    local::bind(&base,i,Path::new(path))?;profiles::clear(&base,i)?;picked=None;
                 }
-                "unbind_local"=>local::unlink(&base,i)?,
+                "unbind_local"=>{local::unlink(&base,i)?;profiles::clear(&base,i)?;},
                 #[cfg(windows)]
                 "open_local"|"play_local"=>{
                     let link=local::reference(&base,i);
@@ -634,7 +635,7 @@ fn main() -> R<()> {
                             return Err("Внутри сборки есть выбранные пути. Сохраните данные и отвяжите пути перед удалением".into())
                         }
                     }
-                    trash::delete(&root)?;
+                    trash::delete(&root)?;profiles::clear(&base,i)?;
                     *job.lock().unwrap()=json!({});
                 }
                 "lookup"=>{
@@ -672,7 +673,29 @@ fn main() -> R<()> {
                 }
                 "preferences" if b["prefs"].is_object()=>store(&base,"ui.json",&serde_json::to_vec(&b["prefs"])?)?,
                 "profile" => return Ok(json!({"prefs":load(base.join("ui.json")),"adapters":gpu::adapters(),"p":load(paths::profile(&base).join("profile.json"))})),
-                "save" => save(&paths::profile(&base), &b["profile"])?,
+                "save" => {
+                    save(&paths::profile(&base), &b["profile"])?;
+                    let mut reports=json!({});
+                    for n in 0..=SUSPECT{
+                       if active(n)["hash"].is_string()||local::reference(&base,n)["exists"]==true{
+                          reports[n.to_string()]=profiles::sync(&base,n);
+                       }
+                    }
+                    return Ok(json!({"reports":reports}))
+                }
+                "sync_config"=>{
+                   match key{
+                    "pause"=>profiles::select(&base,i,None)?,
+                    "auto"=>profiles::clear(&base,i)?,
+                    #[cfg(windows)]
+                    "choose"=>{
+                     let pick=rfd::FileDialog::new().set_title("Активный конфиг сборки · при сохранении он будет обновлён").add_filter("Настройки",&["ini","toml","json"]).pick_file();
+                     if let Some(path)=pick{profiles::select(&base,i,Some(&path))?}else{return Ok(json!({"cancelled":true}))}
+                    },
+                    _=>{}
+                   }
+                   return Ok(profiles::sync(&base,i))
+                }
                 "folder" => {
                     #[cfg(windows)]
                     paths::browse(&base,"profile")?;
@@ -701,13 +724,14 @@ fn main() -> R<()> {
                     }
                     *lock = json!({"busy":true,"id":i,"phase":"Подключение"});
                     drop(lock);
-                    let shared = job.clone();
+                    let shared = job.clone();let home=base.clone();
                     thread::spawn(move || {
                         let result = (|| -> R<()> {
                             let version = if pinned { release(i, true)? } else { a };
                             install(i, &root, &version, &shared)
                         })();
-                        *shared.lock().unwrap() = json!({"id":i,"message":result.err().map(|e|e.to_string()).unwrap_or("Установлено".into())});
+                        let report=if result.is_ok(){profiles::sync(&home,i)}else{V::Null};
+                        *shared.lock().unwrap() = json!({"id":i,"report":report,"message":result.err().map(|e|e.to_string()).unwrap_or("Установлено".into())});
                     });
                 }
                 "play" if cfg!(windows) => {
@@ -734,9 +758,11 @@ fn main() -> R<()> {
                     {
                         return Err("Неверный путь".into());
                     }
+                    let report=profiles::sync(&base,i);
                     Command::new(&exe)
                         .current_dir(exe.parent().unwrap())
                         .spawn()?;
+                    return Ok(json!({"report":report}))
                 }
                 _ => return Err("Только для Windows".into()),
             }

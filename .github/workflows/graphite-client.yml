@@ -52,6 +52,6 @@ jobs:
         with:
           name: graphite
       - run: |
-          gh release create "graphite-0.6.0-$GITHUB_RUN_NUMBER" Graphite-*.zip --latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.6.0 · Windows x64" --notes "Тестовая версия. Автообновление Graphite и поддержка HUILOV Core. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
+          gh release create "graphite-0.7.0-$GITHUB_RUN_NUMBER" Graphite-*.zip --latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.7.0 · Windows x64" --notes "Тестовая версия. Автообновление Graphite и поддержка HUILOV Core. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
         env:
           GH_TOKEN: ${{ github.token }}
