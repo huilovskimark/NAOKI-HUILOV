@@ -247,13 +247,20 @@ dialog.prompt::backdrop{background:#050609bd}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .still *{transition:none!important;animation:none!important}
 </style>
-<!--art-->
+<style>
+#selfCard{background:linear-gradient(105deg,color-mix(in srgb,var(--tint) 9%,#111318),#16171b);border-color:#383e46;margin-bottom:18px}
+.autoUpdate{display:flex;gap:7px;align-items:center;margin-right:6px;font-size:13px;color:#c4c9d2}
+.autoUpdate input{min-width:0;width:16px;height:16px;accent-color:var(--tint)}
+.package .tools button:disabled{opacity:.55;cursor:default}
+.package .tools{max-width:69%}
+@media(max-width:990px){.package .tools{max-width:58%}}
+</style><!--art-->
 <aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_self" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a><div id="win">
 <button aria-label="Свернуть" title="Свернуть" onclick="nativeCmd('min')"><svg viewBox="0 0 12 12"><path d="M1 6.5h10"/></svg></button>
 <button aria-label="Развернуть или восстановить" title="Развернуть или восстановить" onclick="nativeCmd('max')"><svg viewBox="0 0 12 12"><path id="expand" d="M1.5 1.5h9v9h-9z"/><path id="restore" d="M1.5 3.5h7v7h-7zM3.5 3V1.5h7v7H9"/></svg></button>
 <button id="quit" aria-label="Закрыть" title="Закрыть" onclick="nativeCmd('close')"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
 </div></aside>
-<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><div id="transfer" hidden><span id="transferText"></span><progress id="meter" max="100" aria-label="Установка"></progress><button id="stopJob">Отменить</button></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.5.0 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
+<main><header><small id="machine"></small><small id="updates"></small></header><div id="view"></div><div id="transfer" hidden><span id="transferText"></span><progress id="meter" max="100" aria-label="Установка"></progress><button id="stopJob">Отменить</button></div><footer style="margin-top:22px"><small>HUILOV Graphite 0.6.0 · Интерфейс и сборка HUILOV на основе VODKA 0.9.2 · GPL-3.0-or-later</small></footer></main><div id="notice" role=status></div>
 <script>
 const $=id=>document.getElementById(id)
 function nativeCmd(msg){window.ipc?.postMessage(msg)}
@@ -290,7 +297,7 @@ function showCard(){
 $('updates').onclick=()=>page(1)
 const tabs=[3,8,9,10,1]
 ;['Настройки','Сохранения','Моды','Система','Сборки'].forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(icons[i]||'')+'"/></svg>'+n;b.onclick=()=>page(i===0?lastTab:tabs[i]);$('nav').append(b)})
-let job={},pollTimer,pollAgain=false,tabPos={},sourceInput='',modPage='mods',modSearch='',modFilter='all'
+let graphite={},job={},pollTimer,pollAgain=false,tabPos={},sourceInput='',modPage='mods',modSearch='',modFilter='all'
 const btn=(parent,title,fn,cls='')=>{let b=document.createElement('button');b.className=cls;b.textContent=title;b.onclick=fn;parent.append(b);return b}
 const node=(parent,tag,cls='',value='')=>{let n=document.createElement(tag);n.className=cls;n.textContent=value;parent.append(n);return n}
 function confirmAction(title,details,yes,fn){
@@ -323,23 +330,49 @@ async function poll(){
   if(partial.busy){job=partial;progress();return}
  }
  let r=await api('status'),s=r.active.map((current,i)=>({current,latest:r.latest[i],previous:r.previous[i]}))
- let changed=JSON.stringify(s)!==JSON.stringify(states)||job.busy!==r.job.busy||job.message!==r.job.message
+ let changed=JSON.stringify(graphite)!==JSON.stringify(r.graphite)||JSON.stringify(s)!==JSON.stringify(states)||job.busy!==r.job.busy||job.message!==r.job.message
  if(job.busy&&!r.job.busy)note(r.job.message)
- states=s;job=r.job;progress()
+ states=s;job=r.job;graphite=r.graphite||{};progress()
  s.slice(8).forEach(({latest:a},n)=>{titles[n+8]=a?.repo||'';repos[n+8]=a?.repo||''})
  let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&x.latest.hash!==x.current.hash).length
  let fixed=s.slice(0,8),errors=fixed.filter(x=>x.latest?.error).length
- $('updates').textContent=job.busy?'К сборкам →':count?'Доступно обновлений · '+count:fixed.some(x=>!x.latest)?'Проверка обновлений…':errors?'Ошибки источников · '+errors+' →':'Обновления проверены'
+ $('updates').textContent=graphite.ready?'Graphite обновлён · перезапустите':graphite.latest?.available?'Обновить Graphite →':graphite.error?'Ошибка проверки Graphite →':job.busy?'К сборкам →':count?'Доступно обновлений · '+count:fixed.some(x=>!x.latest)?'Проверка обновлений…':errors?'Ошибки источников · '+errors+' →':'Обновления проверены'
  if(changed&&current===1)builds()
  if(changed&&current===10)page(10)
- }finally{busy=false;pollTimer=setTimeout(poll,pollAgain?0:job.busy?250:states.slice(0,8).some(x=>!x.latest)?1600:15000);pollAgain=false}
+ }finally{busy=false;pollTimer=setTimeout(poll,pollAgain?0:job.busy?250:graphite.busy||states.slice(0,8).some(x=>!x.latest)?1200:15000);pollAgain=false}
 }
 function reason(i,e){
  if(e.includes('404'))return 'Релиз не найден (404)'
  if(/403|429/.test(e))return e+' · лимит запросов или закрытый доступ'
  return e
 }
+async function checkClient(install=false){
+ await api('self_check',0,{install});await poll()
+}
+async function refreshAll(){
+ await Promise.all([checkClient(),...Array.from({length:8},(_,i)=>api('refresh',i))]);poll()
+}
+function clientCard(){
+ const root=$('selfCard')
+ if(!root)return
+ const info=graphite,latest=info.latest
+ let sig=JSON.stringify([info,prefs.autoUpdate])
+ if(root.dataset.key===sig)return
+ root.dataset.key=sig;root.replaceChildren()
+ let text=node(root,'div','pkgInfo');node(text,'h3','','Graphite · '+(info.current||'0.6.0'))
+ let status=info.ready?'Версия '+latest.version+' установлена. Закройте и откройте Graphite.':info.installing?'Скачивание и проверка пакета…':info.busy?'Проверка GitHub…':info.error||(!latest?'Подключение…':latest.available?'Доступна версия '+latest.version:'У вас последняя версия')
+ node(text,'small','',status)
+ if(info.checked)node(text,'small','',checked(info.checked))
+ let tools=node(root,'div','tools')
+ let label=node(tools,'label','autoUpdate'),check=node(label,'input');check.type='checkbox';check.checked=prefs.autoUpdate!==false;label.append(' Автообновление')
+ check.onchange=async()=>{prefs.autoUpdate=check.checked;await api('preferences',0,{prefs});if(check.checked)await checkClient()}
+ label.title='При запуске и раз в час. Проверяется SHA-256 архива и EXE. Новая версия откроется при следующем запуске.'
+ btn(tools,'Проверить',()=>checkClient()).disabled=!!info.busy||!!info.ready
+ btn(tools,'Обновить',()=>checkClient(true),'primary').disabled=!latest?.available||!!info.busy||!!info.ready
+}
+function checked(t){return 'Проверено в '+new Date(t*1000).toLocaleTimeString('ru')}
 function builds(){
+ clientCard()
  const list=$('list');if(!list)return
  let pos=$('view').scrollTop
  const ids=[7,...states.map((x,i)=>i>=8&&x.latest?i:-1).filter(i=>i>=8),4,5,6,0,1,2,3]
@@ -359,7 +392,10 @@ function builds(){
  link.rel='noreferrer'
  let label=(c?'Установлено · '+c.tag:'')+(c&&a?.hash===c.hash?'':(c?'  /  ':'')+(pick[i]?pins[i][0]:a?.error?reason(i,a.error):a?a.tag+'  ·  '+a.mb+' МБ':'Проверка…'))
  node(info,'small','',job.busy&&job.id===i?'Идёт установка':job.id===i&&job.message&&job.message!=='Установлено'?job.message:label)
+ if(a?.checked&&!a.error)node(info,'small','',checked(a.checked))
  let actions=node(el,'div','tools')
+ if(i<8)btn(actions,a?'Проверить':'Проверяем…',async e=>{e.target.disabled=true;try{await api('refresh',i);await poll()}finally{e.target.disabled=false}}).disabled=!a||!!job.busy
+ if(i>=8)node(info,'small','','Закреплённый релиз')
  if(pins[i]){let v=node(actions,'select');v.setAttribute('aria-label','Версия '+titles[i]);v.add(new Option('Последняя',''));v.add(new Option(pins[i][0],'1'));v.value=pick[i]?'1':'';v.onchange=()=>{pick[i]=!!v.value;builds()}}
  if(c){
  let ex;if(c.apps?.length){ex=node(actions,'select');ex.add(new Option('Выберите EXE',''));for(let n of c.apps)ex.add(new Option(n,n))}
@@ -368,6 +404,7 @@ function builds(){
  btn(actions,'Удалить',()=>confirmAction('Удалить '+titles[i]+'?', 'В корзину Windows отправятся все версии этой сборки, включая файлы, сохранения и моды внутри её папки. Сначала сохраните нужные файлы. Внешние папки останутся на месте.','В корзину',async()=>{await api('remove',i,{hash:c.hash});poll()}),'danger').disabled=!!job.busy
  btn(actions,'Запустить',async()=>{if(ex&&!ex.value)return note('Выберите EXE');await api('play',i,{exe:ex?.value});if(prefs.min)nativeCmd('min')},'primary').disabled=!!job.busy&&job.id===i
  }else if(i>=8)btn(actions,'Убрать ссылку',async()=>{await api('forget',i);poll()}).disabled=!!job.busy
+ if(c&&i<8&&!(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash))btn(actions,'Обновить',()=>{}).disabled=true
  if(!c||(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash)){
  let b=btn(actions,c?'Обновить':'Установить',async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}catch(e){b.disabled=false;throw e}},'primary')
  b.disabled=!!job.busy||!pick[i]&&!a?.hash
@@ -541,10 +578,10 @@ function page(i){
  $('view').classList.toggle('settings',i>=2&&i<=7);current=i;if(i>=2&&i<=7)lastTab=i;document.querySelectorAll('#nav button').forEach((b,j)=>b.classList.toggle('active',tabs[j]===(i>=2&&i<=7?3:i)))
  let v=$('view')
  if(i===8||i===9){library(i);return}
- if(i===10){v.innerHTML='<section class="glass"><h2>Система</h2><p id="spec"></p><div id="errors"></div><button onclick="page(1)">Проверить список сборок</button></section>';$('spec').textContent=$('machine').textContent+' · '+screen.width+' × '+screen.height;states.forEach((s,j)=>{if(s.latest?.error){let d=document.createElement('p');d.textContent=titles[j]+' — '+reason(j,s.latest.error);$('errors').append(d)}});return}
+ if(i===10){v.innerHTML='<section class="glass"><h2>Система</h2><p id="spec"></p><div id="errors"></div><button onclick="page(1);refreshAll()">Проверить список сборок</button></section>';$('spec').textContent=$('machine').textContent+' · '+screen.width+' × '+screen.height;states.forEach((s,j)=>{if(s.latest?.error){let d=document.createElement('p');d.textContent=titles[j]+' — '+reason(j,s.latest.error);$('errors').append(d)}});return}
  if(!i){v.innerHTML='<section id="hero">'+scene+'<div class="eyebrow">HUILOV　 /　 GRAPHITE</div><h1>Grand Theft<br>Auto VI</h1><button class="primary" onclick="page(1)">Выбрать сборку　→</button></section><section class="glass"><header><h3>Установлено</h3><a href="https://portwatch-vi.xyz/" target="_self" rel="noreferrer">PortWatch VI ↗</a></header><div id="list"></div></section>';states.forEach((s,j)=>{if(s.current){let b=document.createElement('button');b.textContent=titles[j]+'  ▶';b.onclick=()=>api('play',j);$('list').append(b)}});if(!$('list').childElementCount)$('list').textContent='Здесь появятся установленные проекты.';return}
  if(i===1){
- v.innerHTML='<section class="glass shelf"><header><h2>Сборки</h2><div class="tools"><button class="primary" onclick="addBuild()">＋ Своя сборка</button><a href="https://portwatch-vi.xyz/" target="_self" rel="noreferrer">PortWatch ↗</a></div></header><p>Windows x64 · сторонние пакеты из GitHub и GTAHub. Проверяем SHA-256 до распаковки. Запуск вручную.</p><div id="list"></div><details><summary>Остальные проекты PortWatch · снимок 11.12.2026</summary><div id="other"></div></details></section>';builds()
+ v.innerHTML='<section class="glass shelf"><header><h2>Сборки</h2><div class="tools"><button onclick="refreshAll()">Проверить все</button><button class="primary" onclick="addBuild()">＋ Своя сборка</button><a href="https://portwatch-vi.xyz/" target="_self" rel="noreferrer">PortWatch ↗</a></div></header><p>Windows x64 · сторонние пакеты из GitHub и GTAHub. Проверяем SHA-256 до распаковки. Запуск вручную.</p><div id="selfCard" class="package"></div><div id="list"></div><details><summary>Остальные проекты PortWatch · снимок 11.12.2026</summary><div id="other"></div></details></section>';builds()
  for(let [n,r] of projects){if(repos.includes(r))continue;let d=document.createElement('div');d.textContent=n;let a=document.createElement(r?'a':'small');a.style.display='block';a.textContent=r?'Нет проверенного пакета ↗':'Нет репозитория';if(r){a.href='https://github.com/'+r+'/releases';a.target='_self';a.rel='noreferrer'}d.append(a);$('other').append(d)}return}
  v.innerHTML='<div id="sections">'+[3,2,5,4,7,6].map(j=>'<button onclick="page('+j+')" class="'+(i===j?'active':'')+'">'+names[j]+'</button>').join('')+'<input id="q" oninput="fields()" placeholder="Найти настройку"></div><section class="glass"><div class="bar"><small>Профиль · settings.ini</small><label><input type="checkbox" id="changed" onchange="fields()"> Изменённые</label><small id="count"></small><button id="undo" onclick="p=before;before=null;preset=4;page(current)">Отменить подбор</button><button onclick="tune()">Подобрать</button><button class="primary" onclick="save()">Сохранить</button></div><div id="presets"></div><div id="grid"><div id="fields"></div><section id="summary"><article><h3>Видеопамять</h3><select id="adapter" aria-label="Видеокарта"></select><p id="capacity"></p></article><article><h3 id="focusName">Текущий профиль</h3><p id="focusInfo">Наведите на параметр, чтобы увидеть его значение и доступные варианты.</p></article><article><p id="details"></p><button onclick="resetTab()">Сбросить раздел</button></article></section></div><footer><small>Экспорт в settings.ini · без изменения файлов игры</small><button onclick="api(\'folder\')">Папка профиля</button></footer></section>';
  cards.forEach((c,n)=>$('adapter').add(new Option(c.name,n)));$('adapter').hidden=!cards.length;$('adapter').value=card;$('adapter').onchange=()=>{card=+$('adapter').value;showCard();summary()}
@@ -620,7 +657,7 @@ function smokeTest(){
  if(!document.querySelector('[data-key=neural_rendering_style]'))throw Error('arrow')
  let all=new Set();for(let i=2;i<=7;i++){page(i);document.querySelectorAll('#fields select[data-key]').forEach(x=>all.add(x.dataset.key))}
  if(all.size!==258||!keys.every(k=>all.has(k)))throw Error('coverage '+all.size)
- page(1);if(!$('build7'))throw Error('catalog')
+ page(1);if(!$('build7')||!$('selfCard')||$('selfCard').querySelectorAll('button').length!==2)throw Error('catalog')
  job={id:7,busy:true,total:100,done:42};progress()
  if($('meter').value!==42||$('transfer').hidden)throw Error('progress')
  job={};progress();page(7)

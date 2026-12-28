@@ -78,12 +78,12 @@ fn request_repo(i:usize,mut url:String,repo:&str)->R<ureq::Response>{
             .any(|s| url.starts_with(s))
         };
         let path = url.split('?').next().unwrap();
-        if !allowed || path.contains("..") || path.contains(['\\', '%']) {
+        if (!allowed && url!=format!("https://api.github.com/repos/{repo}/releases?per_page=40")) || path.contains("..") || path.contains(['\\', '%']) {
             return Err("Недопустимый адрес".into());
         }
         let r = client
             .get(&url)
-            .set("User-Agent", "Graphite/0.5.0")
+            .set("User-Agent", "Graphite/0.6.0")
             .call()
             .map_err(|e| match e {
                 ureq::Error::Status(n, _) => format!("Сервер вернул HTTP {n}"),
@@ -110,11 +110,16 @@ fn release(i: usize, pin: bool) -> R<V> {
         (5, true) => "21927",
         _ => "latest",
     };
-    let j: V = serde_json::from_slice(&get(
+    let j: V = if i==7 {
+        let all:V=serde_json::from_slice(&get(i,format!("https://api.github.com/repos/{}/releases?per_page=40",REPOS[7]),8_000_000)?)?;
+        let list=all.as_array().ok_or("Неизвестный ответ GitHub")?;
+        list.iter().filter(|r|r["draft"]==false && r["tag_name"].as_str().is_some_and(|s|s.starts_with("huilov-core-"))).max_by_key(|r|r["published_at"].as_str().unwrap_or("").to_string())
+          .or_else(||list.iter().find(|r|r["tag_name"]=="huilov-092-4")).cloned().ok_or("Нет выпуска HUILOV")?
+    } else {serde_json::from_slice(&get(
         i,
         format!("https://{api}/repos/{}/releases/{id}", REPOS[i]),
         4000000,
-    )?)?;
+    )?)?};
     let tag = j["tag_name"].as_str().ok_or("Нет версии")?;
     if i == 7
         && !j["assets"]
@@ -306,12 +311,11 @@ fn install(i: usize, root: &Path, a: &V, job: &Job) -> R<()> {
                 s.ends_with("launcher.exe") || s.ends_with("larpmorebetter.exe")
             })
         }
-        if i == 7
-            && !apps
-                .iter()
-                .any(|n| n.to_lowercase().ends_with("vodka-launcher.exe"))
-        {
-            return Err("Нет лаунчера HUILOV".into());
+        if i==7 {
+            let modern=a["tag"].as_str().is_some_and(|t|t.starts_with("huilov-core-"));
+            let (core,launcher)=if modern{("huilov-core.exe","HUILOV-Launcher.exe")}else{("vodka.exe","vodka-launcher.exe")};
+            if !body.join(core).is_file()||!body.join(launcher).is_file(){return Err("Не хватает ядра или лаунчера HUILOV".into())}
+            apps=vec![launcher.into()];
         }
         let mut record = a.clone();
         if apps.len()!=1 { record["apps"]=json!(choices); }
@@ -393,7 +397,7 @@ fn open(s: &str) -> R<()> {
     Ok(())
 }
 #[cfg(windows)]
-fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
+fn desktop(url: String, job: Arc<Mutex<V>>, updates: Job) -> R<()> {
     use tao::{dpi::LogicalSize,event::{Event,WindowEvent},event_loop::{ControlFlow,EventLoop},window::WindowBuilder};
     let events = EventLoop::new();
     let proxy=events.create_proxy();
@@ -447,7 +451,7 @@ fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
             let _=web.evaluate_script(if window.is_maximized(){"document.body?.classList.add('maximized')"}else{"document.body?.classList.remove('maximized')"});
         }
         if close {
-            if job.lock().unwrap()["busy"] == true {
+            if job.lock().unwrap()["busy"] == true || updates.lock().unwrap()["installing"]==true {
                 let _ = web.evaluate_script("note('Дождитесь завершения установки или отмените её в разделе Сборки')");
             } else { *flow=ControlFlow::Exit }
         }
@@ -455,6 +459,7 @@ fn desktop(url: String, job: Arc<Mutex<V>>) -> R<()> {
 }
 
 mod gpu;
+mod updates;
 mod custom;
 mod paths;
 fn main() -> R<()> {
@@ -473,12 +478,18 @@ fn main() -> R<()> {
     let state = Arc::new(Mutex::new(initial));
     let lookup=Arc::new(Mutex::new(json!({})));
     let job = Arc::new(Mutex::new(json!({})));
+    let updater=updates::Updater::start(base.clone(),std::env::var_os("GRAPHITE_SMOKE").is_some());
+    let ui_updates=updater.state.clone();
+    let mut probes=Vec::new();
     for i in 0..8 {
+        let (tx,rx)=std::sync::mpsc::sync_channel::<()>(1);
+        probes.push(tx);
         let shared = state.clone();
         thread::spawn(move || loop {
-            let a = release(i, false).unwrap_or_else(|e| json!({"error":e.to_string()}));
+            let mut a = release(i, false).unwrap_or_else(|e| json!({"error":e.to_string()}));
+            a["checked"]=json!(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs());
             shared.lock().unwrap()[i] = a;
-            thread::sleep(Duration::from_secs(3600))
+            if matches!(rx.recv_timeout(Duration::from_secs(3600)),Err(std::sync::mpsc::RecvTimeoutError::Disconnected)){break}
         });
     }
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
@@ -534,12 +545,17 @@ fn main() -> R<()> {
                     std::process::exit(2)
                 },
                 "smoke" if smoke => std::process::exit(0),
+                "refresh" if i<8=>{
+                    state.lock().unwrap()[i]=V::Null;
+                    let _=probes[i].try_send(());
+                }
+                "self_check"=>updater.check(b["install"]==true)?,
                 "progress"=>return Ok(job.lock().unwrap().clone()),
                 "status" => {
                     let latest=state.lock().unwrap().clone();
                     let count=latest.iter().rposition(|v|!v.is_null()).map_or(8,|i|(i+1).max(8));
                     return Ok(
-                        json!({"latest":&latest[..count],"previous":(0..count).map(|k|base.join(k.to_string()).join("previous.json").is_file()).collect::<Vec<_>>(),"active":(0..count).map(active).collect::<Vec<_>>(),"job":job.lock().unwrap().clone()}),
+                        json!({"graphite":updater.state.lock().unwrap().clone(),"latest":&latest[..count],"previous":(0..count).map(|k|base.join(k.to_string()).join("previous.json").is_file()).collect::<Vec<_>>(),"active":(0..count).map(active).collect::<Vec<_>>(),"job":job.lock().unwrap().clone()}),
                     )
                 }
                 "folders"=>return Ok(json!({"paths":paths::folders(&base),"chosen":paths::selected(&base)})),
@@ -712,7 +728,7 @@ fn main() -> R<()> {
     #[cfg(windows)]
     {
         thread::spawn(move || { let _ = serve(); });
-        desktop(url, ui_job)
+        desktop(url, ui_job,ui_updates)
     }
     #[cfg(not(windows))]
     { let _ = ui_job; serve() }

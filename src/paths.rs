@@ -28,7 +28,7 @@ pub fn folders(base:&Path)->V{
   for (key,name) in [("game","gameDir"),("core","larpExe"),("cache","cacheDir"),("bindings","bindings"),("data","dataDir"),("extra","modsDir")]{
    if v[key].is_null(){if let Some(x)=path(p,name){v[key]=json!(x)}}
   }
-  if v["core"].is_null(){v["core"]=json!(d.join("vodka.exe"))}
+  if selected(base)["core"].is_null()&&d.join("huilov-core.exe").is_file(){v["core"]=json!(d.join("huilov-core.exe"))}else if v["core"].is_null(){v["core"]=json!(d.join("vodka.exe"))}
   if v["data"].is_null(){v["data"]=json!(d.join("data"))}
   v["config"]=json!(f);
   v["autoRuntimes"]=cfg["launch"]["autoRuntimes"].clone();

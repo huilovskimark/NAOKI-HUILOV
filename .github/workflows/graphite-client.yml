@@ -1,8 +1,8 @@
 name: Graphite Windows
 on:
   push:
-    branches: [main]
-    paths: ['graphite-client/**', '.github/workflows/graphite-client.yml']
+    branches: [main, graphite]
+    paths: ['**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           tar -xzf repo.tar.gz --strip-components=1
           if ($LASTEXITCODE) { exit 1 }
-          cd graphite-client
+          if (!(Test-Path Cargo.toml)) { throw "Missing Graphite sources" }
           cargo test
           if ($LASTEXITCODE) { exit 1 }
           cargo build --release --locked
@@ -42,6 +42,7 @@ jobs:
           path: Graphite-*.zip
           if-no-files-found: error
   release:
+    if: github.repository == 'huilovskimark/Graphite' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -51,6 +52,6 @@ jobs:
         with:
           name: graphite
       - run: |
-          gh release create "graphite-0.5.0-$GITHUB_RUN_NUMBER" Graphite-*.zip --prerelease --latest=false --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.5.0 · Windows x64" --notes "Тестовая версия. Управление сборками и папками, отслеживание загрузок, выбор ZIP из GitHub Releases, каталог модов. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
+          gh release create "graphite-0.6.0-$GITHUB_RUN_NUMBER" Graphite-*.zip --latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Graphite 0.6.0 · Windows x64" --notes "Тестовая версия. Автообновление Graphite и поддержка HUILOV Core. Отдельное окно Windows. Требуется Microsoft Edge WebView2 Runtime. Экспорт профиля в settings.ini. Без цифровой подписи."
         env:
           GH_TOKEN: ${{ github.token }}
