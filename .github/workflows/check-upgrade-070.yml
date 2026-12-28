@@ -1,0 +1,66 @@
+name: Verify 0.6 → 0.7 update and HUILOV package
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-upgrade-070.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 "https://github.com/$env:GITHUB_REPOSITORY/releases/download/graphite-0.6.0-1/Graphite-source.zip" -o src.zip
+          if ($LASTEXITCODE -or (Get-FileHash src.zip).Hash -ne "4d954f14a79fff928091aaff7cdc94f9c787172c30333044bacb74da62420641") { throw 'Source digest mismatch' }
+          Expand-Archive src.zip verify
+          cd verify
+          @'
+          #[cfg(test)]
+          #[test]
+          fn published_checks() {
+              let root = std::env::temp_dir().join(format!("graphite-check-{}",rand::random::<u64>()));
+              fs::create_dir_all(&root).unwrap();
+              let samples = [(0,"Tequila","tequila.exe"),(1,"XValkyrie","xvalkyrie.exe"),(2,"PercyScarlett","percyscarlett.exe"),(3,"BootTest","boottest.exe"),(4,"Darner","darner.exe"),(5,"VODKA Continued","vodka-launcher.exe"),(6,"LarpMoreBetter","larp-launcher.exe"),(7,"HUILOV","HUILOV-Launcher.exe"),(SUSPECT,"Suspect","Suspect-Launcher.exe")];
+              for (_,dir,name) in samples {
+                  let p=root.join("Downloads").join(dir);
+                  fs::create_dir_all(&p).unwrap();
+                  fs::write(p.join(name),b"fixture").unwrap();
+              }
+              unsafe { std::env::set_var("USERPROFILE",&root); }
+              let found=local::discover(&root);
+              for (i,dir,_) in samples {
+                  let exe=found[i].as_array().unwrap().iter().filter_map(V::as_str).map(Path::new).find(|p|p.starts_with(root.join("Downloads").join(dir))).unwrap();
+                  local::bind(&root,i,exe).unwrap();
+                  assert_eq!(local::reference(&root,i)["exists"],true);
+                  local::unlink(&root,i).unwrap();
+                  assert!(exe.is_file());
+                  println!("Linked and detached {dir}");
+              }
+              let a=latest().unwrap();
+              assert_eq!(a["tag"],"graphite-0.7.0-1");
+              assert_eq!(a["available"],true);
+              assert_eq!(a["hash"],"0f6740bcf4935155a71815f6f6f0d3b7edf7d5fbc58b368ab3f5f1dc587b6461");
+              let exe=std::env::current_exe().unwrap();
+              let before=Sha256::digest(fs::read(&exe).unwrap());
+              install_update(&a).unwrap();
+              assert_ne!(before,Sha256::digest(fs::read(&exe).unwrap()));
+              let backup=fs::read_dir(exe.parent().unwrap()).unwrap().flatten()
+                  .map(|item|item.path().join("Graphite.previous.exe")).find(|p|p.is_file()).unwrap();
+              assert_eq!(before,Sha256::digest(fs::read(backup).unwrap()));
+              println!("Verified download and live EXE switch");
+              let asset=release(7,false).unwrap();
+              assert_eq!(asset["hash"],"61e984a26a4cfa0be512d7b3e4393359a2b843efed4371b6f0de5c15c2e40fd7");
+              let job=Arc::new(Mutex::new(json!({})));
+              let slot=root.join("7");
+              install(7,&slot,&asset,&job).unwrap();
+              let active=load(slot.join("active.json"));
+              let dir=paths::installed(&slot,&active).unwrap();
+              assert!(dir.join("HUILOV-Launcher.exe").is_file());
+              assert!(dir.join("huilov-core.exe").is_file());
+              println!("HUILOV installed via Graphite without starting it");
+          }
+          '@ | Add-Content src/updates.rs
+          cargo test --locked published_checks -- --nocapture
+          if ($LASTEXITCODE) { exit 1 }
