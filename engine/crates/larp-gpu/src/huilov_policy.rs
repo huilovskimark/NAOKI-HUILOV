@@ -1,4 +1,4 @@
-//! HUILOV Core runtime policy. The warmup phase is independent.
+// HUILOV Core runtime policy. The warmup phase is independent.
 pub(super) fn steady(logical:usize, upper:usize, available_mib:Option<u64>, mode:&str)->usize{
     let cpu=match mode {
         "quiet"=>(logical/4).clamp(1,6),

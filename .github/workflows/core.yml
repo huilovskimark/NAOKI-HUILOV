@@ -10,15 +10,11 @@ jobs:
   source:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - run: |
           curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > repo.tgz
           tar xzf repo.tgz --strip-components=1
-          if [ ! -f engine/Cargo.toml ]; then
-            curl -fsSL --retry 3 https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-092-4/HUILOV-source.zip > upstream.zip
-            python3 bootstrap.py
-          fi
           test -f engine/Cargo.toml
           zip -qr HUILOV-source.zip engine README.md LICENSE
           sha256sum HUILOV-source.zip > src.sha256
@@ -28,27 +24,8 @@ jobs:
           path: |
             HUILOV-source.zip
             src.sha256
-      - name: Commit expanded source once
-        if: hashFiles('bootstrap.py') != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh auth setup-git
-          fmt=sha1
-          if [ ${#GITHUB_SHA} = 64 ]; then fmt=sha256; fi
-          git init -q --object-format=$fmt
-          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
-          git fetch --depth=1 origin "$GITHUB_REF"
-          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
-          git read-tree FETCH_HEAD
-          git add -f engine LICENSE
-          git rm --cached --ignore-unmatch bootstrap.py huilov_policy.rs
-          tree=$(git write-tree)
-          commit=$(git -c user.name=HUILOV -c user.email=build@localhost commit-tree "$tree" -p "$GITHUB_SHA" -m 'Track the editable HUILOV Core source and original credits')
-          git push origin "$commit:$GITHUB_REF"
   build:
     needs: source
-    if: always() && !cancelled()
     runs-on: windows-2025
     steps:
       - uses: actions/download-artifact@v4
@@ -70,6 +47,12 @@ jobs:
           git -c user.name=HUILOV -c user.email=build@localhost commit -qm source
           if ($LASTEXITCODE) { exit 1 }
           rustup show active-toolchain
+          'mod policy { include!("huilov_policy.rs"); }' | Set-Content crates/larp-gpu/src/check_policy.rs -Encoding ascii
+          rustc --edition 2024 --test crates/larp-gpu/src/check_policy.rs -o $env:RUNNER_TEMP/check_policy.exe
+          if ($LASTEXITCODE) {exit 1}
+          & "$env:RUNNER_TEMP/check_policy.exe"
+          if ($LASTEXITCODE) {exit 1}
+          Remove-Item crates/larp-gpu/src/check_policy.rs
           ./scripts/build-release.ps1 -SkipInstaller
           Copy-Item dist/HUILOV-Win64.zip $env:GITHUB_WORKSPACE
           Expand-Archive dist/HUILOV-Win64.zip $env:RUNNER_TEMP/package
