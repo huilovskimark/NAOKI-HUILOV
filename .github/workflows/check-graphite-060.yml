@@ -1,0 +1,56 @@
+name: Verify Graphite 0.6.0 release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-graphite-060.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 "https://github.com/$env:GITHUB_REPOSITORY/releases/download/graphite-0.6.0-1/Graphite-source.zip" -o src.zip
+          if ($LASTEXITCODE -or (Get-FileHash src.zip).Hash -ne "4d954f14a79fff928091aaff7cdc94f9c787172c30333044bacb74da62420641") { throw 'Source digest mismatch' }
+          Expand-Archive src.zip verify
+          cd verify
+          # Simulate an older client in the disposable test process only.
+          $src = Get-Content -Raw src/updates.rs
+          $src.Replace('const VERSION:&str=env!("CARGO_PKG_VERSION");','const VERSION:&str="0.5.0";') | Set-Content src/updates.rs
+          @'
+          #[cfg(test)]
+          #[test]
+          fn published_checks() {
+              let root = std::env::temp_dir().join(format!("graphite-check-{}",rand::random::<u64>()));
+              fs::create_dir_all(&root).unwrap();
+              let samples = [(0,"Tequila","tequila.exe"),(1,"XValkyrie","xvalkyrie.exe"),(2,"PercyScarlett","percyscarlett.exe"),(3,"BootTest","boottest.exe"),(4,"Darner","darner.exe"),(5,"VODKA Continued","vodka-launcher.exe"),(6,"LarpMoreBetter","larp-launcher.exe"),(7,"HUILOV","HUILOV-Launcher.exe"),(SUSPECT,"Suspect","Suspect-Launcher.exe")];
+              for (_,dir,name) in samples {
+                  let p=root.join("Downloads").join(dir);
+                  fs::create_dir_all(&p).unwrap();
+                  fs::write(p.join(name),b"fixture").unwrap();
+              }
+              unsafe { std::env::set_var("USERPROFILE",&root); }
+              let found=local::discover(&root);
+              for (i,dir,_) in samples {
+                  let exe=found[i].as_array().unwrap().iter().filter_map(V::as_str).map(Path::new).find(|p|p.starts_with(root.join("Downloads").join(dir))).unwrap();
+                  local::bind(&root,i,exe).unwrap();
+                  assert_eq!(local::reference(&root,i)["exists"],true);
+                  local::unlink(&root,i).unwrap();
+                  assert!(exe.is_file());
+                  println!("Linked and detached {dir}");
+              }
+              let a=latest().unwrap();
+              assert_eq!(a["tag"],"graphite-0.6.0-1");
+              assert_eq!(a["available"],true);
+              assert_eq!(a["hash"],"311a041f41ffd8985e7eaa414c137c144023d656fd08e432b66b3a79ffbc1d06");
+              install_update(&a).unwrap();
+              println!("Verified download and live EXE switch");
+              for i in [7,SUSPECT] {println!("Checked release metadata {} {}",repository(i),release(i,false).unwrap()["tag"]);}
+          }
+          '@ | Add-Content src/updates.rs
+          cargo test --locked published_checks -- --nocapture
+          if ($LASTEXITCODE) { exit 1 }
+          $backup=Get-ChildItem target/debug/deps/Graphite-update-*/Graphite.previous.exe
+          if (!$backup) {throw "Backup missing"}
