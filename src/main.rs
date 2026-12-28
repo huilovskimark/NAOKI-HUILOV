@@ -576,7 +576,7 @@ fn main() -> R<()> {
                     if link["exists"]!=true||link["path"]!=b["path"]{return Err("Сборка перемещена. Обновите путь".into())}
                     let path=Path::new(link["path"].as_str().ok_or("Нет пути")?);
                     let dir=path.parent().ok_or("Нет папки")?;
-                    if b["action"]=="open_local"{open(&dir.to_string_lossy())?;}else{Command::new(path).current_dir(dir).spawn()?;}
+                    if b["action"]=="open_local"{open(&dir.to_string_lossy())?;}else{if load(base.join(format!("sync-{i}.json")))["file"].is_string(){let _=profiles::sync(&base,i);}Command::new(path).current_dir(dir).spawn()?;}
                 }
                 "scan_local"=>{
                     if !found.lock().unwrap().is_null(){

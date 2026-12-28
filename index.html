@@ -431,6 +431,7 @@ async function poll(){
  }
  let r=await api('status'),s=r.active.map((current,i)=>({current,latest:r.latest[i],previous:r.previous[i],external:r.linked[i],found:r.found?.[i]||[]}))
  let changed=JSON.stringify(graphite)!==JSON.stringify(r.graphite)||JSON.stringify(s)!==JSON.stringify(states)||job.busy!==r.job.busy||job.message!==r.job.message
+ if(r.job.report&&!reports[r.job.id])reports[r.job.id]=r.job.report
  if(job.busy&&!r.job.busy){if(r.job.report) reports[r.job.id]=r.job.report;note(r.job.message)}
  states=s;job=r.job;graphite=r.graphite||{};progress()
  s.slice(8,40).forEach(({latest:a},n)=>{titles[n+8]=a?.repo||'';repos[n+8]=a?.repo||''})

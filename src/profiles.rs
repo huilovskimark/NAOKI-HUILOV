@@ -44,7 +44,7 @@ fn resolve(base:&Path,i:usize)->R<Vec<PathBuf>>{
   if !found.is_empty(){return Ok(found)}
  }
  let mut options=vec![];
- if i==SUSPECT {
+ if i==SUSPECT && !cfg!(test) {
   if let Some(home)=std::env::var_os("LOCALAPPDATA"){
    let f=PathBuf::from(home).join("Suspect/data/suspect.toml");if regular(&f){options.push(f)}
   }
@@ -53,7 +53,7 @@ fn resolve(base:&Path,i:usize)->R<Vec<PathBuf>>{
   let file=dir.join(name);
   if local(&file){options.push(file)}
  }
- if options.len()==1&&!found.is_empty(){options.extend(found)}
+ if options.len()==1&&!found.is_empty(){options.append(&mut found)}
  else if options.len()>1{return Err("Несколько конфигов · выберите активный".into())}
  if options.is_empty()&&!found.is_empty(){return Ok(found)}
  if options.is_empty(){return Err("Откройте сборку один раз или выберите конфиг".into())}
