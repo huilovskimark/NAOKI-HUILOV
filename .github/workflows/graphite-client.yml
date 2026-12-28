@@ -28,7 +28,10 @@ jobs:
           $env:GRAPHITE_SMOKE='1'
           $app=Start-Process -FilePath "$PWD/target/release/graphite.exe" -PassThru
           if (!$app.WaitForExit(45000)) { $app.Kill(); throw 'WebView2 settings test timeout' }
-          if ($app.ExitCode -ne 0) { throw "Desktop startup failed $($app.ExitCode)" }
+          if ($app.ExitCode -ne 0) {
+            if (Test-Path smoke-failure.txt) { Get-Content smoke-failure.txt }
+            throw "Desktop startup failed $($app.ExitCode)"
+          }
           Compress-Archive -Path src,build.rs,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath ../Graphite-source.zip
           Copy-Item target/release/graphite.exe Graphite.exe
           (Get-FileHash Graphite.exe).Hash + '  Graphite.exe' | Set-Content SHA256.txt

@@ -529,6 +529,10 @@ fn main() -> R<()> {
             let active = |n: usize| load(base.join(n.to_string()).join("active.json"));
             let key=b["kind"].as_str().unwrap_or("");
             match b["action"].as_str().unwrap_or("") {
+                "smoke_failed" if smoke=>{
+                    fs::write("smoke-failure.txt",b["reason"].as_str().unwrap_or("WebView2 test failed"))?;
+                    std::process::exit(2)
+                },
                 "smoke" if smoke => std::process::exit(0),
                 "progress"=>return Ok(job.lock().unwrap().clone()),
                 "status" => {

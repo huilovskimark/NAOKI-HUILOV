@@ -611,12 +611,15 @@ async function checkLayout(i){
  checkLayout(i+1)
 }
 function smokeTest(){
+ const fail=err=>api('smoke_failed',0,{reason:String(err?.stack||err).slice(0,1200)})
+ window.addEventListener('unhandledrejection',e=>fail(e.reason))
+ window.addEventListener('error',e=>fail(e.error||e.message))
  let s=document.querySelector('[data-key=neural_rendering]')
  if(!s||document.querySelector('[data-key=neural_rendering_style]'))throw Error('initial')
  s.parentNode.querySelector('button').click()
  if(!document.querySelector('[data-key=neural_rendering_style]'))throw Error('arrow')
- let all=new Set();for(let i=2;i<=7;i++){page(i);document.querySelectorAll('#fields select').forEach(x=>all.add(x.dataset.key))}
- if(all.size!==258)throw Error('coverage')
+ let all=new Set();for(let i=2;i<=7;i++){page(i);document.querySelectorAll('#fields select[data-key]').forEach(x=>all.add(x.dataset.key))}
+ if(all.size!==258||!keys.every(k=>all.has(k)))throw Error('coverage '+all.size)
  page(1);if(!$('build7'))throw Error('catalog')
  job={id:7,busy:true,total:100,done:42};progress()
  if($('meter').value!==42||$('transfer').hidden)throw Error('progress')
