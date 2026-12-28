@@ -1,0 +1,103 @@
+name: HUILOV Core Windows
+on:
+  push:
+    branches: [huilov-core, main]
+    paths: ['engine/**', 'bootstrap.py', 'huilov_policy.rs', '.github/workflows/core.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: |
+          curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > repo.tgz
+          tar xzf repo.tgz --strip-components=1
+          if [ ! -f engine/Cargo.toml ]; then
+            curl -fsSL --retry 3 https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-092-4/HUILOV-source.zip > upstream.zip
+            python3 bootstrap.py
+          fi
+          test -f engine/Cargo.toml
+          zip -qr HUILOV-source.zip engine README.md LICENSE
+          sha256sum HUILOV-source.zip > src.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fork-source
+          path: |
+            HUILOV-source.zip
+            src.sha256
+      - name: Commit expanded source once
+        if: hashFiles('bootstrap.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          fmt=sha1
+          if [ ${#GITHUB_SHA} = 64 ]; then fmt=sha256; fi
+          git init -q --object-format=$fmt
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin "$GITHUB_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git read-tree FETCH_HEAD
+          git add -f engine LICENSE
+          git rm --cached --ignore-unmatch bootstrap.py huilov_policy.rs
+          tree=$(git write-tree)
+          commit=$(git -c user.name=HUILOV -c user.email=build@localhost commit-tree "$tree" -p "$GITHUB_SHA" -m 'Track the editable HUILOV Core source and original credits')
+          git push origin "$commit:$GITHUB_REF"
+  build:
+    needs: source
+    if: always() && !cancelled()
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fork-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: pwsh
+        run: |
+          if ((Get-FileHash HUILOV-source.zip).Hash -ne (Get-Content src.sha256).Split(' ')[0]) { throw 'Invalid source' }
+          npm install -g pnpm@11.21.0
+          if ($LASTEXITCODE) { exit 1 }
+          Expand-Archive HUILOV-source.zip $env:RUNNER_TEMP/src
+          cd $env:RUNNER_TEMP/src/engine
+          git init --object-format=sha1
+          git config core.autocrlf false
+          git add -f .
+          git -c user.name=HUILOV -c user.email=build@localhost commit -qm source
+          if ($LASTEXITCODE) { exit 1 }
+          rustup show active-toolchain
+          ./scripts/build-release.ps1 -SkipInstaller
+          Copy-Item dist/HUILOV-Win64.zip $env:GITHUB_WORKSPACE
+          Expand-Archive dist/HUILOV-Win64.zip $env:RUNNER_TEMP/package
+          cd $env:RUNNER_TEMP/package
+          if (!(Test-Path HUILOV-Launcher.exe) -or (Test-Path vodka.exe)) {throw "Package mismatch"}
+          ./huilov-core.exe --version
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-win64
+          path: |
+            HUILOV-Win64.zip
+            HUILOV-source.zip
+            src.sha256
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'huilovskimark/HUILOV'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-win64
+      - run: |
+          sha256sum -c src.sha256
+          sha256sum HUILOV-*.zip > SHA256SUMS.txt
+          gh release create "huilov-core-1-$GITHUB_RUN_NUMBER" HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --latest --title "HUILOV Core · Windows x64" --notes "HUILOV Core на основе VODKA 0.9.2. GPL-3.0-or-later. Отдельная установка VODKA не требуется."
+        env:
+          GH_TOKEN: ${{ github.token }}
