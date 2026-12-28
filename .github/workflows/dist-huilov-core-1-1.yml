@@ -1,0 +1,28 @@
+name: Ship huilov-core-1-1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-huilov-core-1-1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned HUILOV build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18084309756/zip" > package.zip
+          echo '9f13838fec1c86cd39915b7ed10a466828df1b073be270c4934f1bde5beffd6c  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq HUILOV-Win64.zip
+          unzip -tq HUILOV-source.zip
+          sha256sum -c src.sha256
+          unzip -Z1 HUILOV-Win64.zip | grep -Fx huilov-core.exe
+          sha256sum HUILOV-*.zip > SHA256SUMS.txt
+      - name: Release only the verified pair
+        run: |
+          gh release create huilov-core-1-1 HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "HUILOV Core 1 · Windows x64" --notes "Самостоятельный форк на базе VODKA 0.9.2, GPL-3.0-or-later. Ядро и HUILOV-Launcher.exe включены. Для установки через каталог нужен Graphite 0.6.0. Без цифровой подписи. Полный исходный код сборки — https://github.com/$GITHUB_REPOSITORY/tree/58041304e7d88297b500cf18d43f202add902abfb5d8b99591dd6c4cd6c5da09"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/huilov-core-1-1" --jq '.assets[] | [.name,.size,.digest] | @tsv'
