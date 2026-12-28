@@ -1,0 +1,28 @@
+name: Ship graphite-0.7.1-1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-graphite-0.7.1-1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned Graphite build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18087497374/zip" > package.zip
+          echo 'e056b61252c2b8cb9b9451651a529fc91d06b8450dbf0f73e743a5d0c1ed4ec9  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq Graphite-Win64.zip
+          unzip -tq Graphite-source.zip
+          unzip -q Graphite-Win64.zip -d check; (cd check && cut -d ' ' -f 1 SHA256.txt | awk '{print $1, " Graphite.exe"}' | sha256sum -c -)
+          unzip -Z1 Graphite-source.zip | grep -Fx src/catalog.rs; unzip -Z1 Graphite-source.zip | grep -Fx catalog.json
+          sha256sum Graphite-*.zip > SHA256SUMS.txt
+      - name: Release only the verified pair
+        run: |
+          gh release create graphite-0.7.1-1 Graphite-Win64.zip Graphite-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Graphite 0.7.1 · Windows x64" --notes "При временной ошибке GitHub API, включая HTTP 403, для первой установки доступна зафиксированная версия Tequila и ещё шести проектов. Graphite проверяет SHA-256 архива, учитывает лимиты GitHub и не предлагает обновление из резервного каталога. Если старая версия не проверяет обновления, распакуйте Graphite-Win64.zip в отдельную доступную для записи папку и запустите Graphite.exe. Без цифровой подписи. Полный исходный код сборки — https://github.com/$GITHUB_REPOSITORY/tree/c42b62d84417e26d0b8ae878aedf27fd7784e6b328250c56f1cf44c1dfb5184e"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/graphite-0.7.1-1" --jq '.assets[] | [.name,.size,.digest] | @tsv'
