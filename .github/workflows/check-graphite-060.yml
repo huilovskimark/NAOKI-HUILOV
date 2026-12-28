@@ -45,12 +45,16 @@ jobs:
               assert_eq!(a["tag"],"graphite-0.6.0-1");
               assert_eq!(a["available"],true);
               assert_eq!(a["hash"],"311a041f41ffd8985e7eaa414c137c144023d656fd08e432b66b3a79ffbc1d06");
+              let exe=std::env::current_exe().unwrap();
+              let before=Sha256::digest(fs::read(&exe).unwrap());
               install_update(&a).unwrap();
+              assert_ne!(before,Sha256::digest(fs::read(&exe).unwrap()));
+              let backup=fs::read_dir(exe.parent().unwrap()).unwrap().flatten()
+                  .map(|item|item.path().join("Graphite.previous.exe")).find(|p|p.is_file()).unwrap();
+              assert_eq!(before,Sha256::digest(fs::read(backup).unwrap()));
               println!("Verified download and live EXE switch");
               for i in [7,SUSPECT] {println!("Checked release metadata {} {}",repository(i),release(i,false).unwrap()["tag"]);}
           }
           '@ | Add-Content src/updates.rs
           cargo test --locked published_checks -- --nocapture
           if ($LASTEXITCODE) { exit 1 }
-          $backup=Get-ChildItem target/debug/deps/Graphite-update-*/Graphite.previous.exe
-          if (!$backup) {throw "Backup missing"}
