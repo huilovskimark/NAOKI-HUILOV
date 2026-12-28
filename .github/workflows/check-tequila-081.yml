@@ -1,0 +1,24 @@
+name: Verify public Tequila package without execution
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-tequila-081.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Compare original package to GitHub release digest
+        shell: pwsh
+        run: |
+          curl.exe --proto "=https" --proto-redir "=https" --max-redirs 3 --max-filesize 70230247 -fLsS -A "Graphite/0.7.1" "https://github.com/recompdev/tequila/releases/download/v0.8.1/tequila-win64.zip" -o package.zip
+          if ($LASTEXITCODE) { throw "GitHub asset unavailable" }
+          if ((Get-Item package.zip).Length -ne 70230247) { throw "Size mismatch" }
+          if ((Get-FileHash package.zip).Hash -ne "402421577603b721ce4e5a10e9f198088f7848bdd01b7f2a6c56e83843f5db10") {throw "Checksum mismatch"}
+          $zip=[IO.Compression.ZipFile]::OpenRead((Resolve-Path package.zip).Path)
+          try {
+            $found=@($zip.Entries | Where-Object { $_.Name -eq 'tequila-launcher.exe' })
+            if ($found.Count -ne 1) {throw 'Unexpected package layout'}
+            Write-Host 'Tequila v0.8.1 • ZIP size, SHA-256, launcher entry OK'
+          } finally { $zip.Dispose() }
