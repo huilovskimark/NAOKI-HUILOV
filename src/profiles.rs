@@ -21,6 +21,7 @@ fn resolve(base:&Path,i:usize)->R<Vec<PathBuf>>{
  }
  let root=base.join(i.to_string());
  let dir=paths::installed(&root,&load(root.join("active.json"))).map_err(|_|"Для внешней копии выберите конфиг")?;
+ let local=|f:&Path|regular(f)&&f.canonicalize().ok().is_some_and(|p|dir.canonicalize().is_ok_and(|d|p.starts_with(d)));
  let mut found=vec![];
  if i==0 {
   let cfg=load(dir.join("launcher-config.json"));
@@ -31,7 +32,7 @@ fn resolve(base:&Path,i:usize)->R<Vec<PathBuf>>{
   if regular(&dir.join("launcher-config.json"))&&cfg["launch"]["resolution"].is_string(){found.push(dir.join("launcher-config.json"))}
   if !found.is_empty()&&ext(&found[0])=="ini"{return Ok(found)}
  }
- let local=|f:&Path|regular(f)&&f.canonicalize().ok().is_some_and(|p|dir.canonicalize().is_ok_and(|d|p.starts_with(d)));
+
  if i==7{
   let folders=paths::folders(base);
   for key in ["ini","config"]{
@@ -54,6 +55,7 @@ fn resolve(base:&Path,i:usize)->R<Vec<PathBuf>>{
  }
  if options.len()==1&&!found.is_empty(){options.extend(found)}
  else if options.len()>1{return Err("Несколько конфигов · выберите активный".into())}
+ if options.is_empty()&&!found.is_empty(){return Ok(found)}
  if options.is_empty(){return Err("Откройте сборку один раз или выберите конфиг".into())}
  Ok(options)
 }
