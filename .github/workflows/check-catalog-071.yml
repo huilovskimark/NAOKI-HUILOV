@@ -1,0 +1,24 @@
+name: Check public Windows release metadata for Graphite
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-catalog-071.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public release APIs and published checksums
+        shell: bash
+        run: |
+          for repo in recompdev/tequila sammwyy/xvalkyrie rpatty-dev/PercyScarlett OnlyMoisties/GTA6-BootTest larp-more-better/larp-more-better DKSus17/Suspect; do
+            status=$(curl -sSL -A 'Graphite/0.7.1' -D headers -o metadata.json -w '%{http_code}' "https://api.github.com/repos/$repo/releases/latest")
+            echo "$repo $status"
+            grep -iE '^(x-ratelimit-remaining|retry-after|x-ratelimit-reset):' headers || true
+            if [[ "$status" == '200' ]]; then
+              jq -c --arg repo "$repo" '{repo:$repo,tag_name,published_at,assets:[.assets[] | select(.name|test("(?i)^(tequila-win64.zip|XValkyrie-Win-x86_64-Portable.zip|PercyScarlett_.*_runtime_Win64.zip|GTA6-BootTest-.*-win64.zip|LarpMoreBetter-.*.zip|Suspect-Launcher.exe)$")) | {name,browser_download_url,digest,size}]}' metadata.json
+            else
+              jq -c '{message}' metadata.json
+            fi
+          done
