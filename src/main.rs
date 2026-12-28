@@ -510,7 +510,7 @@ fn main() -> R<()> {
     #[cfg(not(windows))]
     println!("{url}");
     let ui_job = job.clone();
-    let serve = move || -> R<()> {
+    let mut serve = move || -> R<()> {
     let html = include_str!("../index.html")
         .replace("<!--art-->", include_str!("../art"))
         .replace("/*paint*/", include_str!("../paint"))
