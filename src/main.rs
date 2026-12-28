@@ -22,6 +22,8 @@ const REPOS: [&str; 8] = [
     "larp-more-better/larp-more-better",
     "huilovskimark/NAOKI-HUILOV",
 ];
+const SUSPECT:usize=40;
+fn repository(i:usize)->&'static str{if i==SUSPECT{"DKSus17/Suspect"}else{REPOS[i]}}
 fn hub(i: usize) -> bool {
     matches!(i, 4 | 5)
 }
@@ -33,7 +35,7 @@ fn host(i: usize) -> String {
         } else {
             "github.com"
         },
-        REPOS[i]
+        repository(i)
     )
 }
 fn get(i: usize, url: String, limit: u64) -> R<Vec<u8>> {
@@ -48,7 +50,7 @@ fn get(i: usize, url: String, limit: u64) -> R<Vec<u8>> {
     Ok(body)
 }
 fn request(i: usize, url: String) -> R<ureq::Response> {
- request_repo(i,url,REPOS[i])
+ request_repo(i,url,repository(i))
 }
 fn request_repo(i:usize,mut url:String,repo:&str)->R<ureq::Response>{
     let client = ureq::AgentBuilder::new()
@@ -117,7 +119,7 @@ fn release(i: usize, pin: bool) -> R<V> {
           .or_else(||list.iter().find(|r|r["tag_name"]=="huilov-092-4")).cloned().ok_or("Нет выпуска HUILOV")?
     } else {serde_json::from_slice(&get(
         i,
-        format!("https://{api}/repos/{}/releases/{id}", REPOS[i]),
+        format!("https://{api}/repos/{}/releases/{id}", repository(i)),
         4000000,
     )?)?};
     let tag = j["tag_name"].as_str().ok_or("Нет версии")?;
@@ -142,6 +144,7 @@ fn release(i: usize, pin: bool) -> R<V> {
                 4 => n == "darner.exe",
                 5 => n == "vodka-continued-win64.zip",
                 7 => n == "HUILOV-Win64.zip",
+                SUSPECT => n=="Suspect-Launcher.exe",
                 _ => n.starts_with("LarpMoreBetter-") && n.ends_with(".zip"),
             }
         });
@@ -286,7 +289,7 @@ fn install(i: usize, root: &Path, a: &V, job: &Job) -> R<()> {
         fs::create_dir(&body)?;
         let url = a["url"].as_str().ok_or("Нет адреса")?.to_owned();
         if cancelled(job){return Err("Загрузка отменена".into())}
-        let response = if i>=8{request_repo(i,url,&custom::validate(a)?)?}else{request(i, url)?};
+        let response = if (8..SUSPECT).contains(&i){request_repo(i,url,&custom::validate(a)?)?}else{request(i, url)?};
         job.lock().unwrap()["phase"]=json!("Загрузка");
         let len = response
             .header("Content-Length")
@@ -294,7 +297,10 @@ fn install(i: usize, root: &Path, a: &V, job: &Job) -> R<()> {
             .unwrap_or(0);
         checked_download(response.into_reader(), &archive, hash, len, job)?;
         job.lock().unwrap()["phase"] = json!("Распаковка");
-        let mut apps = if i == 4 {
+        let mut apps = if i==SUSPECT{
+            fs::rename(&archive,body.join("Suspect-Launcher.exe"))?;
+            vec!["Suspect-Launcher.exe".into()]
+        }else if i == 4 {
             fs::rename(&archive, body.join("darner.exe"))?;
             vec!["darner.exe".into()]
         } else {
@@ -303,7 +309,7 @@ fn install(i: usize, root: &Path, a: &V, job: &Job) -> R<()> {
         if cancelled(job) {
             return Err("Установка отменена".into());
         }
-        if i>=8&&apps.is_empty(){return Err("В архиве нет приложения Windows".into())}
+        if (8..SUSPECT).contains(&i)&&apps.is_empty(){return Err("В архиве нет приложения Windows".into())}
         let choices=apps.clone();
         if apps.len() > 1 {
             apps.retain(|s| {
@@ -461,6 +467,7 @@ fn desktop(url: String, job: Arc<Mutex<V>>, updates: Job) -> R<()> {
 mod gpu;
 mod updates;
 mod custom;
+mod local;
 mod paths;
 fn main() -> R<()> {
     let base = PathBuf::from(
@@ -474,14 +481,18 @@ fn main() -> R<()> {
     .join("HuilovRust");
     fs::create_dir_all(&base)?;
     let mut initial=vec![V::Null;8];
-    initial.extend(custom::catalogue(&base)?);
+    initial.extend(custom::catalogue(&base)?);initial.push(V::Null);
     let state = Arc::new(Mutex::new(initial));
     let lookup=Arc::new(Mutex::new(json!({})));
     let job = Arc::new(Mutex::new(json!({})));
     let updater=updates::Updater::start(base.clone(),std::env::var_os("GRAPHITE_SMOKE").is_some());
     let ui_updates=updater.state.clone();
+    let found=Arc::new(Mutex::new(V::Null));
+    let next=found.clone();
+    if std::env::var_os("GRAPHITE_SMOKE").is_none(){let home=base.clone();thread::spawn(move||{let files=local::discover(&home);*next.lock().unwrap()=files;});}
+    let mut picked:Option<(usize,PathBuf)>=None;
     let mut probes=Vec::new();
-    for i in 0..8 {
+    for i in (0..8).chain([SUSPECT]) {
         let (tx,rx)=std::sync::mpsc::sync_channel::<()>(1);
         probes.push(tx);
         let shared = state.clone();
@@ -533,7 +544,7 @@ fn main() -> R<()> {
             }
             let b: V = serde_json::from_reader(req.as_reader().take(100000))?;
             let i = b["id"].as_u64().unwrap_or(0) as usize;
-            if i >= custom::LIMIT {
+            if i > SUSPECT {
                 return Err("Неверный проект".into());
             }
             let root = base.join(i.to_string());
@@ -545,17 +556,44 @@ fn main() -> R<()> {
                     std::process::exit(2)
                 },
                 "smoke" if smoke => std::process::exit(0),
-                "refresh" if i<8=>{
+                #[cfg(windows)]
+                "choose_local"=>{
+                    picked=local::choose(i,b["exe"]==true)?.map(|p|(i,p));
+                    return Ok(json!({"path":picked.as_ref().map(|v|&v.1)}))
+                }
+                "bind_local"=>{
+                    let path=b["path"].as_str().ok_or("Нет пути")?;
+                    let chosen=picked.as_ref().is_some_and(|(n,p)|*n==i&&p==Path::new(path));
+                    let known=found.lock().unwrap()[i].as_array().is_some_and(|v|v.iter().any(|p|p==path));
+                    if !chosen&&!known{return Err("Выберите путь повторно".into())}
+                    local::bind(&base,i,Path::new(path))?;picked=None;
+                }
+                "unbind_local"=>local::unlink(&base,i)?,
+                #[cfg(windows)]
+                "open_local"|"play_local"=>{
+                    let link=local::reference(&base,i);
+                    if link["exists"]!=true||link["path"]!=b["path"]{return Err("Сборка перемещена. Обновите путь".into())}
+                    let path=Path::new(link["path"].as_str().ok_or("Нет пути")?);
+                    let dir=path.parent().ok_or("Нет папки")?;
+                    if b["action"]=="open_local"{open(&dir.to_string_lossy())?;}else{Command::new(path).current_dir(dir).spawn()?;}
+                }
+                "scan_local"=>{
+                    if !found.lock().unwrap().is_null(){
+                     *found.lock().unwrap()=V::Null;
+                     let next=found.clone();let home=base.clone();thread::spawn(move||{let files=local::discover(&home);*next.lock().unwrap()=files;});
+                    }
+                }
+                "refresh" if i<8||i==SUSPECT=>{
                     state.lock().unwrap()[i]=V::Null;
-                    let _=probes[i].try_send(());
+                    let _=probes[if i==SUSPECT{8}else{i}].try_send(());
                 }
                 "self_check"=>updater.check(b["install"]==true)?,
                 "progress"=>return Ok(job.lock().unwrap().clone()),
                 "status" => {
                     let latest=state.lock().unwrap().clone();
-                    let count=latest.iter().rposition(|v|!v.is_null()).map_or(8,|i|(i+1).max(8));
+                    let count=latest.len();
                     return Ok(
-                        json!({"graphite":updater.state.lock().unwrap().clone(),"latest":&latest[..count],"previous":(0..count).map(|k|base.join(k.to_string()).join("previous.json").is_file()).collect::<Vec<_>>(),"active":(0..count).map(active).collect::<Vec<_>>(),"job":job.lock().unwrap().clone()}),
+                        json!({"linked":(0..count).map(|k|if (8..SUSPECT).contains(&k)&&latest[k].is_null(){V::Null}else{local::reference(&base,k)}).collect::<Vec<_>>(),"found":found.lock().unwrap().clone(),"graphite":updater.state.lock().unwrap().clone(),"latest":&latest[..count],"previous":(0..count).map(|k|(!(8..SUSPECT).contains(&k)||!latest[k].is_null())&&base.join(k.to_string()).join("previous.json").is_file()).collect::<Vec<_>>(),"active":(0..count).map(|k|if (8..SUSPECT).contains(&k)&&latest[k].is_null(){V::Null}else{active(k)}).collect::<Vec<_>>(),"job":job.lock().unwrap().clone()}),
                     )
                 }
                 "folders"=>return Ok(json!({"paths":paths::folders(&base),"chosen":paths::selected(&base)})),
@@ -587,6 +625,10 @@ fn main() -> R<()> {
                     let _=paths::installed(&root,&a)?;
                     if a["hash"]!=b["hash"]||root.canonicalize()?.parent()!=Some(base.canonicalize()?.as_path())||fs::symlink_metadata(&root)?.file_type().is_symlink(){return Err("Папка изменилась".into())}
                     let actual=root.canonicalize()?;
+                    let ext=local::reference(&base,i);
+                    if ext["path"].as_str().and_then(|s|Path::new(s).canonicalize().ok()).is_some_and(|p|p.starts_with(&actual)){
+                        return Err("Внутри находится подключённая копия. Сначала отвяжите путь".into())
+                    }
                     for v in paths::selected(&base).as_object().unwrap().values(){
                         if v.as_str().and_then(|s|Path::new(s).canonicalize().ok()).is_some_and(|p|p.starts_with(&actual)){
                             return Err("Внутри сборки есть выбранные пути. Сохраните данные и отвяжите пути перед удалением".into())
@@ -620,7 +662,8 @@ fn main() -> R<()> {
                     list[slot]=package.clone();custom::persist(&base,&list)?;
                     state.lock().unwrap()[8+slot]=package;
                 }
-                "forget" if i>=8=>{
+                "forget" if (8..SUSPECT).contains(&i)=>{
+                    if !local::reference(&base,i).is_null(){return Err("Сначала отвяжите внешнюю папку".into())}
                     if (root.exists()&&fs::read_dir(&root)?.next().is_some())||job.lock().unwrap()["busy"]==true{return Err("Сначала удалите установленную сборку или дождитесь окончания загрузки".into())}
                     let mut list=custom::catalogue(&base)?;
                     if root.is_dir(){fs::remove_dir(&root)?}

@@ -32,10 +32,10 @@ jobs:
             if (Test-Path smoke-failure.txt) { Get-Content smoke-failure.txt }
             throw "Desktop startup failed $($app.ExitCode)"
           }
-          Compress-Archive -Path src,build.rs,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath ../Graphite-source.zip
+          Compress-Archive -Path src,build.rs,Cargo.lock,Cargo.toml,index.html,art,paint,*.json,LICENSE,README.txt -DestinationPath Graphite-source.zip
           Copy-Item target/release/graphite.exe Graphite.exe
           (Get-FileHash Graphite.exe).Hash + '  Graphite.exe' | Set-Content SHA256.txt
-          Compress-Archive -Path Graphite.exe,SHA256.txt,LICENSE,README.txt -DestinationPath ../Graphite-Win64.zip
+          Compress-Archive -Path Graphite.exe,SHA256.txt,LICENSE,README.txt -DestinationPath Graphite-Win64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: graphite

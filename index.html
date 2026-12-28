@@ -254,6 +254,16 @@ dialog.prompt::backdrop{background:#050609bd}
 .package .tools button:disabled{opacity:.55;cursor:default}
 .package .tools{max-width:69%}
 @media(max-width:990px){.package .tools{max-width:58%}}
+</style><style>
+.package:not(#selfCard){display:grid;grid-template-columns:minmax(210px,1fr) minmax(290px,64%);row-gap:9px}
+.package:not(#selfCard)>.tools{max-width:none}
+.localSlot{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff0b;padding-top:8px}
+.localSlot select,.localSlot small{max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.localSlot .tools{max-width:none}
+.localSlot button{font-size:12px;padding:6px 10px}
+.localSlot .pickLink{color:var(--tint);box-shadow:none;border:0;background:none;padding:2px 0;font-weight:600}
+.localSlot .pickLink:hover{text-decoration:underline}
+dialog.prompt p{overflow-wrap:anywhere}
 </style><!--art-->
 <aside><b><svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="10" fill="#191b20"/><path fill="#d2d7df" d="M12 8h6l-3 10h11l3-10h6l-7 24h-6l3-10H14l-3 10H5z"/><path fill="#fff" d="M12 8h6l-.8 3h-6z"/></svg>HUILOV</b><div id="nav" style="display:contents"></div><a id="source" aria-label="Telegram" href="https://t.me/+MlQ0JNCkeTBmNDQy" target="_self" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10.5 21.5 3q1.3-.4 1 1L19 21q-.2 1-1.5.4l-6.4-4.8-3.1 3 .5-5 10-8L6.2 13 2 11.7q-1.2-.6 0-1.2Z"/></svg>Telegram</a><div id="win">
 <button aria-label="Свернуть" title="Свернуть" onclick="nativeCmd('min')"><svg viewBox="0 0 12 12"><path d="M1 6.5h10"/></svg></button>
@@ -297,6 +307,7 @@ function showCard(){
 $('updates').onclick=()=>page(1)
 const tabs=[3,8,9,10,1]
 ;['Настройки','Сохранения','Моды','Система','Сборки'].forEach((n,i)=>{let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(icons[i]||'')+'"/></svg>'+n;b.onclick=()=>page(i===0?lastTab:tabs[i]);$('nav').append(b)})
+repos[40]='DKSus17/Suspect';titles[40]='Suspect';const builtins=[7,40,4,5,6,0,1,2,3]
 let graphite={},job={},pollTimer,pollAgain=false,tabPos={},sourceInput='',modPage='mods',modSearch='',modFilter='all'
 const btn=(parent,title,fn,cls='')=>{let b=document.createElement('button');b.className=cls;b.textContent=title;b.onclick=fn;parent.append(b);return b}
 const node=(parent,tag,cls='',value='')=>{let n=document.createElement(tag);n.className=cls;n.textContent=value;parent.append(n);return n}
@@ -329,17 +340,17 @@ async function poll(){
   let partial=await api('progress')
   if(partial.busy){job=partial;progress();return}
  }
- let r=await api('status'),s=r.active.map((current,i)=>({current,latest:r.latest[i],previous:r.previous[i]}))
+ let r=await api('status'),s=r.active.map((current,i)=>({current,latest:r.latest[i],previous:r.previous[i],external:r.linked[i],found:r.found?.[i]||[]}))
  let changed=JSON.stringify(graphite)!==JSON.stringify(r.graphite)||JSON.stringify(s)!==JSON.stringify(states)||job.busy!==r.job.busy||job.message!==r.job.message
  if(job.busy&&!r.job.busy)note(r.job.message)
  states=s;job=r.job;graphite=r.graphite||{};progress()
- s.slice(8).forEach(({latest:a},n)=>{titles[n+8]=a?.repo||'';repos[n+8]=a?.repo||''})
+ s.slice(8,40).forEach(({latest:a},n)=>{titles[n+8]=a?.repo||'';repos[n+8]=a?.repo||''})
  let count=s.filter(x=>x.current?.hash&&x.latest?.hash&&x.latest.hash!==x.current.hash).length
- let fixed=s.slice(0,8),errors=fixed.filter(x=>x.latest?.error).length
+ let fixed=builtins.map(n=>s[n]||{}),errors=fixed.filter(x=>x.latest?.error).length
  $('updates').textContent=graphite.ready?'Graphite обновлён · перезапустите':graphite.latest?.available?'Обновить Graphite →':graphite.error?'Ошибка проверки Graphite →':job.busy?'К сборкам →':count?'Доступно обновлений · '+count:fixed.some(x=>!x.latest)?'Проверка обновлений…':errors?'Ошибки источников · '+errors+' →':'Обновления проверены'
  if(changed&&current===1)builds()
  if(changed&&current===10)page(10)
- }finally{busy=false;pollTimer=setTimeout(poll,pollAgain?0:job.busy?250:graphite.busy||states.slice(0,8).some(x=>!x.latest)?1200:15000);pollAgain=false}
+ }finally{busy=false;pollTimer=setTimeout(poll,pollAgain?0:job.busy?250:graphite.busy||builtins.some(n=>!states[n]?.latest)?1200:15000);pollAgain=false}
 }
 function reason(i,e){
  if(e.includes('404'))return 'Релиз не найден (404)'
@@ -350,7 +361,7 @@ async function checkClient(install=false){
  await api('self_check',0,{install});await poll()
 }
 async function refreshAll(){
- await Promise.all([checkClient(),...Array.from({length:8},(_,i)=>api('refresh',i))]);poll()
+ await Promise.all([api('scan_local'),checkClient(),...builtins.map(i=>api('refresh',i))]);poll()
 }
 function clientCard(){
  const root=$('selfCard')
@@ -371,11 +382,48 @@ function clientCard(){
  btn(tools,'Обновить',()=>checkClient(true),'primary').disabled=!latest?.available||!!info.busy||!!info.ready
 }
 function checked(t){return 'Проверено в '+new Date(t*1000).toLocaleTimeString('ru')}
+async function chooseLocal(i){
+ const d=node(document.body,'dialog','prompt');d.onclose=()=>d.remove()
+ node(d,'h2','',titles[i]+' · Подключить')
+ node(d,'p','','Укажите распакованную папку или EXE лаунчера. Graphite запомнит путь без переноса файлов.')
+ let error=node(d,'small')
+ const action=node(d,'div','tools')
+ async function pick(exe){
+ try{const r=await api('choose_local',i,{exe});if(!r.path)return
+ d.close();linkLocal(i,r.path)}catch(e){error.textContent=e.message}
+ }
+ btn(action,'Назад',()=>d.close());btn(action,'Выбрать EXE',()=>pick(true));btn(action,'Выбрать папку',()=>pick(false),'primary')
+ d.showModal()
+}
+function linkLocal(i,path){
+ confirmAction('Подключить '+titles[i]+'?',path+' — проверьте файл и источник. Сборка не проверялась Graphite.','Подключить',async()=>{await api('bind_local',i,{path});await poll()})
+}
+function localRow(i,s,el){
+ let local=s?.external,found=s?.found||[]
+ let foot=node(el,'div','localSlot')
+ if(local){
+ let path=node(foot,'small','',local.exists?'Подключена · '+local.path:'Не найдена · '+local.path);path.title=local.path
+ let actions=node(foot,'div','tools')
+ if(local.exists){
+ btn(actions,'Папка',()=>api('open_local',i,{path:local.path}))
+ btn(actions,s.current?'Запустить внешнюю':'Запустить',async()=>{await api('play_local',i,{path:local.path});if(prefs.min)nativeCmd('min')},'primary')
+ }
+ btn(actions,'Сменить путь',()=>chooseLocal(i))
+ btn(actions,'Отвязать',async()=>{await api('unbind_local',i);await poll();note('Путь удалён. Файлы остались на диске.')})
+ }else{
+ if(found.length&&!s?.current){
+ let paths=node(foot,'select');paths.setAttribute('aria-label','Найденные копии '+titles[i])
+ for(let path of found)paths.add(new Option(path,path))
+ btn(foot,'Подключить',()=>linkLocal(i,paths.value))
+ }
+ btn(foot,s?.current?'Подключить другую копию':'Уже скачана сборка? Указать путь',()=>chooseLocal(i),'pickLink')
+ }
+}
 function builds(){
  clientCard()
  const list=$('list');if(!list)return
  let pos=$('view').scrollTop
- const ids=[7,...states.map((x,i)=>i>=8&&x.latest?i:-1).filter(i=>i>=8),4,5,6,0,1,2,3]
+ const ids=[7,40,...states.map((x,i)=>(i>=8&&i<40)&&x.latest?i:-1).filter(i=>(i>=8&&i<40)),4,5,6,0,1,2,3]
  let seen=new Set()
  for(let i of ids){
  let repo=repos[i],s=states[i],a=s?.latest,c=s?.current,id='build'+i
@@ -387,15 +435,16 @@ function builds(){
  el.dataset.sig=sig;el.replaceChildren()
  let info=node(el,'div','pkgInfo')
  node(info,'h3','',titles[i])
- let link=node(info,'a','',i>=8?a.name+' ↗':repo+' ↗')
- link.href=i>=8?'https://github.com/'+repo+'/releases/tag/'+a.tag:'https://'+(pins[i]?'git.gtahub.st':'github.com')+'/'+repo+'/releases'+(pick[i]?'#release-'+pins[i][1]:'')
+ let link=node(info,'a','',(i>=8&&i<40)?a.name+' ↗':repo+' ↗')
+ link.href=(i>=8&&i<40)?'https://github.com/'+repo+'/releases/tag/'+a.tag:'https://'+(pins[i]?'git.gtahub.st':'github.com')+'/'+repo+'/releases'+(pick[i]?'#release-'+pins[i][1]:'')
  link.rel='noreferrer'
- let label=(c?'Установлено · '+c.tag:'')+(c&&a?.hash===c.hash?'':(c?'  /  ':'')+(pick[i]?pins[i][0]:a?.error?reason(i,a.error):a?a.tag+'  ·  '+a.mb+' МБ':'Проверка…'))
+ let label=(!c&&s?.external?'Внешняя версия · ':!c&&s?.found?.length?'Найдена на диске · ':'')+(c?'Установлено · '+c.tag:'')+(c&&a?.hash===c.hash?'':(c?'  /  ':'')+(pick[i]?pins[i][0]:a?.error?reason(i,a.error):a?a.tag+'  ·  '+a.mb+' МБ':'Проверка…'))
  node(info,'small','',job.busy&&job.id===i?'Идёт установка':job.id===i&&job.message&&job.message!=='Установлено'?job.message:label)
  if(a?.checked&&!a.error)node(info,'small','',checked(a.checked))
  let actions=node(el,'div','tools')
- if(i<8)btn(actions,a?'Проверить':'Проверяем…',async e=>{e.target.disabled=true;try{await api('refresh',i);await poll()}finally{e.target.disabled=false}}).disabled=!a||!!job.busy
- if(i>=8)node(info,'small','','Закреплённый релиз')
+ if((i<8||i===40))btn(actions,a?'Проверить':'Проверяем…',async e=>{e.target.disabled=true;try{await api('refresh',i);await poll()}finally{e.target.disabled=false}}).disabled=!a||!!job.busy
+ if((i>=8&&i<40))node(info,'small','','Закреплённый релиз')
+ if(i===40)node(info,'small','','Загружается лаунчер Suspect. Движок выбирается внутри него.')
  if(pins[i]){let v=node(actions,'select');v.setAttribute('aria-label','Версия '+titles[i]);v.add(new Option('Последняя',''));v.add(new Option(pins[i][0],'1'));v.value=pick[i]?'1':'';v.onchange=()=>{pick[i]=!!v.value;builds()}}
  if(c){
  let ex;if(c.apps?.length){ex=node(actions,'select');ex.add(new Option('Выберите EXE',''));for(let n of c.apps)ex.add(new Option(n,n))}
@@ -403,12 +452,13 @@ function builds(){
  if(s.previous)btn(actions,'Откат',()=>confirmAction('Вернуть прошлую версию?',titles[i],'Вернуть',async()=>{await api('rollback',i);poll()})).disabled=!!job.busy
  btn(actions,'Удалить',()=>confirmAction('Удалить '+titles[i]+'?', 'В корзину Windows отправятся все версии этой сборки, включая файлы, сохранения и моды внутри её папки. Сначала сохраните нужные файлы. Внешние папки останутся на месте.','В корзину',async()=>{await api('remove',i,{hash:c.hash});poll()}),'danger').disabled=!!job.busy
  btn(actions,'Запустить',async()=>{if(ex&&!ex.value)return note('Выберите EXE');await api('play',i,{exe:ex?.value});if(prefs.min)nativeCmd('min')},'primary').disabled=!!job.busy&&job.id===i
- }else if(i>=8)btn(actions,'Убрать ссылку',async()=>{await api('forget',i);poll()}).disabled=!!job.busy
- if(c&&i<8&&!(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash))btn(actions,'Обновить',()=>{}).disabled=true
+ }else if((i>=8&&i<40))btn(actions,'Убрать ссылку',async()=>{await api('forget',i);poll()}).disabled=!!job.busy
+ if(c&&(i<8||i===40)&&!(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash))btn(actions,'Обновить',()=>{}).disabled=true
  if(!c||(pick[i]?pins[i][0]!==c.tag:a?.hash&&a.hash!==c.hash)){
- let b=btn(actions,c?'Обновить':'Установить',async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}catch(e){b.disabled=false;throw e}},'primary')
+ let b=btn(actions,c?'Обновить':s?.external||s?.found?.length?'Скачать отдельно':'Установить',async()=>{b.disabled=true;try{await api('install',i,{hash:a?.hash,pinned:!!pick[i]});await poll()}catch(e){b.disabled=false;throw e}},'primary')
  b.disabled=!!job.busy||!pick[i]&&!a?.hash
  }
+ localRow(i,s,el)
  }
  for(let el of [...list.children])if(!seen.has(el.id))el.remove()
  ids.forEach((i,n)=>{if(list.children[n]!==$('build'+i))list.insertBefore($('build'+i),list.children[n]||null)})
@@ -658,7 +708,13 @@ function smokeTest(){
  let all=new Set();for(let i=2;i<=7;i++){page(i);document.querySelectorAll('#fields select[data-key]').forEach(x=>all.add(x.dataset.key))}
  if(all.size!==258||!keys.every(k=>all.has(k)))throw Error('coverage '+all.size)
  page(1);if(!$('build7')||!$('selfCard')||$('selfCard').querySelectorAll('button').length!==2)throw Error('catalog')
- job={id:7,busy:true,total:100,done:42};progress()
+ if(!$('build40')||!$('build40').textContent.includes('Suspect'))throw Error('suspect')
+ if(!$('build0').querySelector('.pickLink'))throw Error('no manual path')
+ states[0]={found:['C:/Tequila/tequila-launcher.exe']};builds()
+ if(!$('build0').querySelector('.localSlot select'))throw Error('no detected copy')
+ states[0]={external:{path:'C:/Tequila/tequila-launcher.exe',exists:true}};builds()
+ if(!$('build0').textContent.includes('Отвязать'))throw Error('no unlink')
+ states=[];job={id:7,busy:true,total:100,done:42};progress()
  if($('meter').value!==42||$('transfer').hidden)throw Error('progress')
  job={};progress();page(7)
  if(document.querySelectorAll('.launcherPanel .swatch').length!==5)throw Error('settings')

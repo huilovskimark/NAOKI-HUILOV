@@ -20,7 +20,11 @@ fn config_path(dir:&Path)->PathBuf{
 }
 pub fn folders(base:&Path)->V{
  let root=base.join("7");
- let dir=installed(&root,&load(root.join("active.json"))).ok();
+ let dir=installed(&root,&load(root.join("active.json"))).ok().or_else(||{
+ let link=local::reference(base,7);
+ if link["exists"]!=true{return None}
+ Some(Path::new(link["path"].as_str()?).parent()?.to_owned())
+ });
  let mut v=selected(base);
  if let Some(d)=dir {
   let f=config_path(&d);let cfg=load(f.clone());
