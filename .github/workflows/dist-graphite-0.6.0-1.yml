@@ -1,0 +1,28 @@
+name: Ship graphite-0.6.0-1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-graphite-0.6.0-1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned Graphite build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18084917706/zip" > package.zip
+          echo 'a3839ca36c1ce9a084ada57d1c92a7f3a7768f2a62420e3d72fc28c6d3e3ffab  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq Graphite-Win64.zip
+          unzip -tq Graphite-source.zip
+          unzip -q Graphite-Win64.zip -d check; (cd check && cut -d ' ' -f 1 SHA256.txt | awk '{print $1, " Graphite.exe"}' | sha256sum -c -)
+          unzip -Z1 Graphite-source.zip | grep -Fx src/updates.rs
+          sha256sum Graphite-*.zip > SHA256SUMS.txt
+      - name: Release only the verified pair
+        run: |
+          gh release create graphite-0.6.0-1 Graphite-Win64.zip Graphite-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Graphite 0.6.0 · Windows x64" --notes "Поиск распакованных сборок, привязка к EXE, Suspect, проверка обновлений. Автообновление Graphite включено, отключается в разделе Сборки. Без цифровой подписи. Полный исходный код сборки — https://github.com/$GITHUB_REPOSITORY/tree/34c14fd79d914285d0a9d5e232e59d08eb15703a71f3fee1724361c273338881"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/graphite-0.6.0-1" --jq '.assets[] | [.name,.size,.digest] | @tsv'
