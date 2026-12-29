@@ -41,6 +41,8 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           Expand-Archive HUILOV-source.zip $env:RUNNER_TEMP/src
           cd $env:RUNNER_TEMP/src/engine
+          node --test launcher/tests/storage-warning.test.mjs
+          if ($LASTEXITCODE) { exit 1 }
           git init --object-format=sha1
           git config core.autocrlf false
           git add -f .

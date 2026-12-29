@@ -32,6 +32,8 @@ import {
 } from './pages/settings'
 import {
   installRuntimeIds,
+  storagePlayReady,
+  playWithStorageWarning,
   refreshPcChecks,
   refreshRuntimes,
   runSetupAction,
@@ -236,6 +238,8 @@ function updateChrome(): void {
   if (metaEl) metaEl.textContent = getTopbarSubtitle()
   const resetTime = el<HTMLButtonElement>('reset-playtime')
   if (resetTime) resetTime.disabled = isBusyProcess() || state.updateInstalling
+  const storagePlay = el<HTMLButtonElement>('storage-play')
+  if (storagePlay) storagePlay.disabled = !storagePlayReady()
   const recheck = el<HTMLButtonElement>('setup-recheck')
   if (recheck) {
     recheck.hidden = state.tab !== 'System' || state.subTab === 'Runtimes'
@@ -546,7 +550,7 @@ function renderPane(): void {
   updateChrome()
 }
 
-async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void> {
+async function launchProcess(kind: ProcessKind, playAfter = false, storageGuard?: () => boolean): Promise<void> {
   const installing = kind === 'play' ? state.runtimeAuto?.active : undefined
   if (state.starting && installing) {
     const stopped = state.runtimeAuto!.stop(true)
@@ -589,6 +593,7 @@ async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void
       if (requiredSetupFailure() || state.process?.active || state.runtimeBusy || state.setupBusy || state.updateInstalling ||
           edit !== state.cacheEdit || revision !== state.updateRevision || !pathsReady(kind, state.pathStates)) return
     }
+    if (storageGuard && !storageGuard()) return
     if (kind === 'shaders') setPlayWhenDone(playAfter)
     await invoke<void>('start_process', { config: state.config, kind, changes: {} })
   } catch (error) {
@@ -920,6 +925,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
       break
     case 'open-link':
       await invoke<void>('open_link', { name: triggerBtn?.dataset.link ?? '' })
+      break
+    case 'storage-play':
+      await playWithStorageWarning(guard => launchProcess('play', false, guard))
       break
     case 'setup-recheck':
     case 'setup-pagefile':

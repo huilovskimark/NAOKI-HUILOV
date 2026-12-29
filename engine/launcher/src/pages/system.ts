@@ -3,7 +3,9 @@ import { backendText } from '../backend-text'
 import { icons } from '../controls'
 import { setNotice } from '../feedback'
 import { applyPresetSettings, consoleProfileEdit } from '../graphics-presets'
-import { t } from '../i18n'
+import { getLanguage, t } from '../i18n'
+import { pathsReady } from '../controls'
+import { storageWarning, confirmStorageWarning } from './storage-warning'
 import { saveConfig } from '../persistence'
 import {
   compactGpuName,
@@ -575,6 +577,28 @@ function renderSetupRow(check: SetupCheck): string {
     </article>`
 }
 
+function storagePlayAvailable(): boolean {
+  const platform = state.boot?.platform
+  return !!platform && !state.config.linux && !platform.importPath && platform.actions.includes('play') &&
+    state.ready && pathsReady('play', state.pathStates) && !state.setupLoading &&
+    storageWarning(state.setupChecks, platform.requiredChecks)
+}
+
+export function storagePlayReady(): boolean {
+  return storagePlayAvailable() && !isBusyProcess() && !state.stopping && !state.editingProfile &&
+    !state.modsBusy && !state.setupBusy && !state.runtimeBusy && !state.runtimeAuto?.active && !state.updateInstalling
+}
+
+export async function playWithStorageWarning(play: (guard: () => boolean) => Promise<void>): Promise<void> {
+  if (!storagePlayReady() || document.querySelector('dialog[open]')) return
+  const revision = state.setupRevision
+  const config = JSON.stringify(state.config)
+  const checks = state.setupChecks
+  const guard = () => storagePlayAvailable() && revision === state.setupRevision &&
+    checks === state.setupChecks && config === JSON.stringify(state.config)
+  if (await confirmStorageWarning(getLanguage() === 'ru') && storagePlayReady() && guard()) await play(guard)
+}
+
 function renderSetup(): string {
   const fixable = state.setupChecks.filter(isBulkSetupFix)
   const recommendations = state.setupChecks.filter(check => check.id !== 'setup' || !state.boot?.platform?.runnerChoices.length)
@@ -598,6 +622,11 @@ function renderSetup(): string {
             ${icons.check}<span>${tx('Apply all recommended ({0})', fixable.length)}</span>
           </button>` : ''}
         </div>
+        ${storagePlayAvailable() ? `<div class="version-actions">
+          <button type="button" class="btn primary" id="storage-play" data-action="storage-play"${storagePlayReady() ? '' : ' disabled'}>
+            ${getLanguage() === 'ru' ? 'Всё равно запустить' : 'Launch anyway'}
+          </button>
+        </div>` : ''}
         ${remaining.map(renderSetupRow).join('')}
         ${!state.setupChecks.length && !state.setupLoading ? `<p class="runtime-detail">${tx('No PC checks available.')}</p>` : ''}
         ${passed.length ? `<details id="passed-checks"${state.passedChecksOpen ? ' open' : ''}>
