@@ -1,0 +1,41 @@
+name: Ship huilov-core-1-2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-huilov-core-1-2.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned HUILOV build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18104987290/zip" > package.zip
+          echo 'b1c3f4d2e819d8df70758a44362db67427532da71060774d4980cb3045171542  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq HUILOV-Win64.zip
+          unzip -tq HUILOV-source.zip
+          sha256sum -c src.sha256
+          unzip -Z1 HUILOV-Win64.zip | grep -Fx huilov-core.exe
+          unzip -Z1 HUILOV-Win64.zip | grep -Fx HUILOV-Launcher.exe
+          unzip -p HUILOV-source.zip engine/launcher/src/pages/system.ts | grep -F 'data-action="storage-play"'
+          unzip -p HUILOV-source.zip engine/launcher/src/pages/storage-warning.ts | grep -F 'Всё равно запустить'
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52424550056 --jq '.head_sha+":"+ .head_branch+":"+ .conclusion')" = "f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f:huilov-core:success"
+          sha256sum HUILOV-*.zip > SHA256SUMS.txt
+      - name: Release only the verified pair
+        run: |
+          gh release create huilov-core-1-2 HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f" --prerelease --latest=false --title "HUILOV Core 1.2 · Запуск при нехватке места" --notes "Система → Рекомендации для ПК → Всё равно запустить. Разовое подтверждение доступно при предупреждении о нехватке места для кэша шейдеров или файла подкачки Windows. Проверки обязательных файлов и совместимости остаются в силе. Настройки Windows не меняются. Возможен вылет с ошибкой 1455. Windows x64, без цифровой подписи. GPL-3.0-or-later. Исходники сборки в HUILOV-source.zip и https://github.com/$GITHUB_REPOSITORY/tree/f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/huilov-core-1-2" --jq '.assets[] | [.name,.size,.digest] | @tsv'
+      - name: Verify published archives from public URLs without credentials
+        run: |
+          mkdir -p public
+          for name in HUILOV-Win64.zip HUILOV-source.zip SHA256SUMS.txt; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/huilov-core-1-2/$name" -o "public/$name"
+            cmp "$name" "public/$name"
+          done
+          cd public
+          sha256sum -c SHA256SUMS.txt
