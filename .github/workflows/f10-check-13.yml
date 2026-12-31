@@ -1,0 +1,64 @@
+name: HUILOV F10 renderer comparison
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/f10-check-13.yml']
+permissions: 
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Measure identical synthetic pointer sweeps, without a game or GPU
+        run: |
+          set -eu
+          cat > fixture.rs <<'EOF'
+
+          #[test]
+          fn pointer_sweep_fixture() {
+              use std::{hint::black_box, time::Instant};
+              let v = page();
+              let mut samples = vec![];
+              let mut counts = 0;
+              for trial in 0..10 {
+                  let start=Instant::now();
+                  let mut hits=0;
+                  for n in 0..10000 {
+                      let at=Point::new(140.0, 120.0 + ((n*31)%430) as f32);
+                      if black_box(&v).target(black_box(at)).is_some() { hits+=1; }
+                  }
+                  let ns=start.elapsed().as_nanos();
+                  if trial>0 { samples.push(ns); }
+                  counts+=hits;
+              }
+              samples.sort();
+              println!("POINTER_BATCH {} hits={} rows={}",samples[4],counts,v.rows.len());
+          }
+          EOF
+          for rev in f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f d927794b82eff97434c0f267f72c3369a419f48a87c63d78bb514456d6b157ad; do
+            mkdir "$rev"
+            curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$rev" | tar xz --strip-components=4 --wildcards -C "$rev" '*/engine/crates/larp-overlay/*'
+            cd "$rev"
+            test -f src/settings/tests.rs
+            printf '[package]\nname = "larp-overlay"\nversion = "1.0.0"\nedition = "2024"\n[dependencies]\nab_glyph = "=0.2.33"\n' > Cargo.toml
+            cat ../fixture.rs >> src/settings/tests.rs
+            echo "Revision $rev"
+            HUILOV_TEST_RENDER_BGRA="$GITHUB_WORKSPACE/f10.bgra" cargo test --release --lib -- --nocapture --test-threads=1
+            cd ..
+          done
+      - name: Encode test output as PNG
+        run: |
+          python3 - <<'PY'
+          import struct,zlib,base64
+          raw=open("f10.bgra","rb").read()
+          assert len(raw)==1060*630*4
+          def chunk(tag,data):
+              return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+          rgba=bytearray(raw)
+          rgba[::4],rgba[2::4]=raw[2::4],raw[::4]
+          body=b''.join(b'\x00'+rgba[i:i+4240] for i in range(0,len(raw),4240))
+          data=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1060,630,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(body,9))+chunk(b'IEND',b'')
+          s=base64.b64encode(data).decode()
+          for i in range(0,len(s),3072): print("PANEL_PNG",s[i:i+3072])
+          PY
