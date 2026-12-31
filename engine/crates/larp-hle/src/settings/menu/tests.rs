@@ -48,7 +48,7 @@ fn select(s: &mut State, tab: Tab, item: Item) {
     s.menu.page = Tab::ALL.iter().position(|&t| t == tab).unwrap();
     s.menu.positions[s.menu.page].item = Some(item);
     s.menu.reveal = true;
-    s.menu.shown = Some(view::build(s));
+    s.menu.shown = Some(view::build(s).into());
     assert_eq!(s.menu.selected(), Some(item));
 }
 
@@ -1034,7 +1034,7 @@ fn the_reset_row_puts_every_button_back_on_the_second_press() {
 fn tabs_wrap_and_remember_the_selection_and_scroll() {
     if !isolated(&[]) { return }
     let mut s = menu_with_options();
-    s.menu.shown = Some(view::build(&mut s));
+    s.menu.shown = Some(view::build(&mut s).into());
     let mut positions = Vec::new();
     for tab in Tab::ALL {
         assert_eq!(Tab::ALL[s.menu.page], tab);
@@ -1169,7 +1169,7 @@ fn mouse_uses_the_displayed_rows_and_drags_outside_until_release_or_focus_loss()
     select(&mut s, Tab::Display, item);
     // Put just the two controls in a fake view. Discover their actual hit
     // boxes from the layout, without copying its row heights or track bounds.
-    let mut v = s.menu.shown.take().unwrap();
+    let mut v = std::sync::Arc::unwrap_or_clone(s.menu.shown.take().unwrap());
     let switch = Item::Option("first_person");
     let i = s.menu.items.iter().position(|&i| i == Some(switch)).unwrap();
     v.rows = vec![v.rows[i].clone(), v.rows[v.selected].clone()];
@@ -1180,7 +1180,7 @@ fn mouse_uses_the_displayed_rows_and_drags_outside_until_release_or_focus_loss()
         .find(|&p| v.target(p).is_some_and(target)).unwrap();
     let above = find(80.0, |t| t == Target::Row(0));
     let slider = find(560.0, |t| matches!(t, Target::Slider(1, _)));
-    s.menu.shown = Some(v);
+    s.menu.shown = Some(v.into());
     let now = Instant::now();
     assert!(!mouse::handle(&mut s, Pointer::default(), above, now));
     assert_eq!(s.menu.selected(), Some(item));
@@ -1238,12 +1238,12 @@ fn settings_mouse_clicks_the_displayed_switch_and_scrolls_both_ways() {
     view.scroll = 0.0;
     let step = view.scroll_most().min(100.0);
     assert!(step > 0.0);
-    s.menu.shown = Some(view);
+    s.menu.shown = Some(view.into());
     let scroll = |wheel| Pointer { wheel, ..Pointer::default() };
     assert!(mouse::handle(&mut s, scroll(1), at, now));
     assert_eq!(s.menu.positions[s.menu.page].scroll, step);
     assert_eq!(s.menu.hover, None);
-    s.menu.shown.as_mut().unwrap().scroll = step;
+    std::sync::Arc::make_mut(s.menu.shown.as_mut().unwrap()).scroll = step;
     assert!(mouse::handle(&mut s, scroll(-1), at, now));
     assert_eq!(s.menu.positions[s.menu.page].scroll, 0.0);
     std::fs::remove_file(s.path).unwrap();
@@ -1613,7 +1613,7 @@ fn dragging_menu_size_keeps_the_row_captured_through_redraw_and_release() {
     let down = Pointer { down: true, moved: true, ..Pointer::default() };
     assert!(mouse::handle(&mut s, Pointer { pressed: true, ..down }, at, now));
     for (x, size) in [(0.0, 75), (2000.0, 115), (0.0, 75)] {
-        s.menu.shown = Some(view::build(&mut s));
+        s.menu.shown = Some(view::build(&mut s).into());
         mouse::handle(&mut s, down, Point::new(x, -20.0), now);
         assert_eq!(s.menu.selected(), Some(item));
         assert!(s.menu.drag.is_some());

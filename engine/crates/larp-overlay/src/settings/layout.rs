@@ -16,7 +16,7 @@ const CLOSE_WIDTH: f32 = 102.0;
 const TAB_HEIGHT: f32 = 36.0;
 pub(super) const CLOSE: Rect =
     Rect::new(SIZE.width - 16.0 - CLOSE_WIDTH, (LEAD.y - TAB_HEIGHT) / 2.0, CLOSE_WIDTH, TAB_HEIGHT);
-pub(super) const TAB: TextStyle = TextStyle::new(Face::ItalicBold, 18.0);
+pub(super) const TAB: TextStyle = TextStyle::new(Face::SemiBold, 15.5);
 pub(super) const TITLE: TextStyle = TextStyle::new(Face::Heading, 18.0);
 pub(super) const NOTE: TextStyle = TextStyle::new(Face::Regular, 14.0);
 pub(super) const VALUE: TextStyle = TextStyle::new(Face::SemiBold, 15.5);
@@ -24,9 +24,9 @@ pub(super) const BODY: TextStyle = TextStyle::new(Face::Regular, 14.5);
 pub(super) const RESET: &str = "Reset to default";
 
 pub(super) fn tabs(view: &SettingsView) -> impl Iterator<Item = (usize, Rect)> + '_ {
-    const GAP: f32 = 2.0;
-    const SIDES: f32 = 32.0;
-    let mut x = LOGO.right() + 16.0;
+    const GAP: f32 = 3.0;
+    const SIDES: f32 = 28.0;
+    let mut x = LOGO.right() + 103.0;
     // Closer together rather than the last one cut off: every tab stays in sight.
     let names: f32 = view.tabs.iter().map(|name| measure(name, TAB)).sum();
     let sides = ((CLOSE.x - x - names) / view.tabs.len().max(1) as f32 - GAP).min(SIDES);
@@ -59,13 +59,13 @@ const VALUE_RIGHT: f32 = RIGHT - 6.0;
 const VALUE_GAP: f32 = 13.0;
 const ROW_HEIGHT: f32 = 44.0;
 const BUTTON_HEIGHT: f32 = 34.0;
-const CONTROL_WIDTH: f32 = 232.0;
+const CONTROL_WIDTH: f32 = 240.0;
 pub(super) const LABEL_X: f32 = EDGE;
 pub(super) const NOTE_HEIGHT: f32 = 20.0;
 pub(super) const TRACK: Rect = Rect::new(LIST.x + ROW_WIDTH, LIST.y, 12.0, LIST.height);
 
 pub(super) struct List {
-    rows: Vec<Line>,
+    rows: std::rc::Rc<[Line]>,
     pub most: f32,
     pub scroll: f32,
 }
@@ -78,8 +78,46 @@ pub(super) struct Line {
     pub note_top: f32,
 }
 
+// One immutable layout per input/drawing thread. Only heading placement, group
+// spacing and wrapped notes affect vertical geometry. Values and hover do not.
+struct CachedRows {
+    count: usize,
+    headings: Vec<(usize, bool, Option<String>)>,
+    lines: std::rc::Rc<[Line]>,
+    most: f32,
+}
+
+fn headings(view: &SettingsView) -> impl Iterator<Item = (usize, bool, Option<&str>)> {
+    view.rows.iter().enumerate().filter_map(|(i, row)| match row {
+        Row::Heading { major, note, .. } => Some((i, *major, note.as_deref())),
+        Row::Setting(_) => None,
+    })
+}
+
 impl List {
     pub fn new(view: &SettingsView) -> Self {
+        thread_local! {
+            static LAST: std::cell::RefCell<Option<CachedRows>> = const { std::cell::RefCell::new(None) };
+        }
+        LAST.with_borrow_mut(|slot| {
+            if let Some(cache) = slot.as_ref()
+                && cache.count == view.rows.len()
+                && headings(view).eq(cache.headings.iter().map(|(i, major, note)| (*i, *major, note.as_deref())))
+            {
+                return Self { rows: cache.lines.clone(), most: cache.most, scroll: view.scroll.clamp(0.0, cache.most) };
+            }
+            let list = Self::measure(view);
+            *slot = Some(CachedRows {
+                count: view.rows.len(),
+                headings: headings(view).map(|(i, major, note)| (i, major, note.map(str::to_owned))).collect(),
+                lines: list.rows.clone(),
+                most: list.most,
+            });
+            list
+        })
+    }
+
+    fn measure(view: &SettingsView) -> Self {
         let mut top = 12.0;
         let mut rows = Vec::with_capacity(view.rows.len());
         let mut reveal_from = 0;
@@ -111,12 +149,12 @@ impl List {
             top = rect.bottom();
         }
         let most = (top + 16.0 - LIST.height).max(0.0);
-        Self { rows, most, scroll: view.scroll.clamp(0.0, most) }
+        Self { rows: rows.into(), most, scroll: view.scroll.clamp(0.0, most) }
     }
 
     pub fn visible_rows(&self) -> impl Iterator<Item = (usize, Rect, &Line)> {
         self.rows.iter().enumerate()
-            .skip_while(|(_, line)| line.rect.bottom() <= self.scroll)
+            .skip(self.rows.partition_point(|line| line.rect.bottom() <= self.scroll))
             .take_while(|(_, line)| line.rect.y < self.scroll + LIST.height)
             .map(|(i, line)| (i, Rect { y: LIST.y + line.rect.y - self.scroll, ..line.rect }, line))
     }
@@ -320,5 +358,30 @@ impl InfoCard {
         let reset = reset.then(|| Rect::new(SIDE + INSET, end + facts_height, button_width(RESET), BUTTON_HEIGHT));
         let rect = Rect::new(SIDE, y, CARD_WIDTH, end + facts_height + reset_height + BOTTOM - y);
         Self { rect, title, notice, about, title_y, notice_y, about_y, facts_y, fact_count, reset }
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+    use std::rc::Rc;
+
+    #[test]
+    fn changing_only_the_selection_reuses_lines_but_new_notes_reflow() {
+        let mut v = super::super::tests::page();
+        let first = List::new(&v);
+        v.selected = 4;
+        v.scroll = 40.0;
+        let second = List::new(&v);
+        assert!(Rc::ptr_eq(&first.rows, &second.rows));
+        assert_eq!(second.scroll, 40.0);
+        v.rows[0] = Row::Heading { title: "Section".into(), major: false, note: Some("A new note".into()) };
+        let changed = List::new(&v);
+        assert!(!Rc::ptr_eq(&first.rows, &changed.rows));
+        assert!(changed.most > first.most);
+        v.rows.swap(0, 1);
+        let moved = List::new(&v);
+        assert!(!Rc::ptr_eq(&changed.rows, &moved.rows));
+        assert_eq!(moved.most, List::measure(&v).most);
     }
 }

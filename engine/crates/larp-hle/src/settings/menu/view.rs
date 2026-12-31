@@ -26,8 +26,10 @@ pub(super) fn refresh(s: &mut State, now: Instant, mut dirty: bool) {
     }
     s.menu.limiter_seen = generation;
     let view = build(s);
-    if s.menu.shown.as_ref() != Some(&view) {
-        overlay::show_settings(view.clone());
+    if s.menu.shown.as_deref() != Some(&view) {
+        // The input reader and the render worker use exactly the same immutable snapshot.
+        let view = std::sync::Arc::new(view);
+        overlay::show_settings(std::sync::Arc::clone(&view));
         s.menu.shown = Some(view);
     }
 }
@@ -41,8 +43,9 @@ fn visible(s: &State, item: Item) -> bool {
 
 pub(super) fn build(s: &mut State) -> SettingsView {
     let page = s.menu.page;
-    let mut rows = Vec::new();
-    let mut items = Vec::new();
+    let capacity = s.menu.items.len();
+    let mut rows = Vec::with_capacity(capacity);
+    let mut items = Vec::with_capacity(capacity);
     if Tab::ALL[page] == Tab::DualSense && !s.menu.playstation {
         rows.push(Row::Heading { title: catalog::FOR_PLAYSTATION.into(), note: None, major: false });
         items.push(None);

@@ -55,6 +55,18 @@ jobs:
           & "$env:RUNNER_TEMP/check_policy.exe"
           if ($LASTEXITCODE) {exit 1}
           Remove-Item crates/larp-gpu/src/check_policy.rs
+          $env:HUILOV_TEST_RENDER_BGRA = "$env:RUNNER_TEMP/f10.bgra"
+          cargo test --locked -p larp-overlay --lib --target-dir "$env:RUNNER_TEMP/overlay-tests"
+          if ($LASTEXITCODE) { exit 1 }
+          Add-Type -AssemblyName System.Drawing
+          $pixels=[IO.File]::ReadAllBytes($env:HUILOV_TEST_RENDER_BGRA)
+          $img=[Drawing.Bitmap]::new(1060,630,[Drawing.Imaging.PixelFormat]::Format32bppPArgb)
+          $data=$img.LockBits([Drawing.Rectangle]::new(0,0,1060,630), [Drawing.Imaging.ImageLockMode]::WriteOnly, $img.PixelFormat)
+          [Runtime.InteropServices.Marshal]::Copy($pixels,0,$data.Scan0,$pixels.Length)
+          $img.UnlockBits($data)
+          $img.Save("$env:GITHUB_WORKSPACE/HUILOV-F10.png",[Drawing.Imaging.ImageFormat]::Png)
+          $img.Dispose()
+          Remove-Item Env:HUILOV_TEST_RENDER_BGRA
           ./scripts/build-release.ps1 -SkipInstaller
           Copy-Item dist/HUILOV-Win64.zip $env:GITHUB_WORKSPACE
           Expand-Archive dist/HUILOV-Win64.zip $env:RUNNER_TEMP/package
@@ -67,6 +79,7 @@ jobs:
           name: core-win64
           path: |
             HUILOV-Win64.zip
+            HUILOV-F10.png
             HUILOV-source.zip
             src.sha256
           if-no-files-found: error

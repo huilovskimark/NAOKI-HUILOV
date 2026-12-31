@@ -25,7 +25,7 @@ pub(super) enum Place {
 pub(super) const PLACES: [Place; 4] = [Place::Corner, Place::Top, Place::Alert, Place::Middle];
 
 enum Scene {
-    Settings(SettingsView),
+    Settings(Arc<SettingsView>),
     Perf(PerfView),
     Notice(Notice),
 }
@@ -181,7 +181,10 @@ impl Job {
         };
         let Some(fit) = fit else { return Ok(None) };
         static THEME: OnceLock<Theme> = OnceLock::new();
-        let theme = THEME.get_or_init(|| Theme::parse(&std::env::var("LARP_OVERLAY_THEME").unwrap_or_default()));
+        let theme = THEME.get_or_init(|| {
+            let spec = std::env::var("LARP_OVERLAY_THEME").unwrap_or_default();
+            if spec.trim().is_empty() { Theme::GRAPHITE } else { Theme::parse(&spec) }
+        });
         let theme = &theme.for_opacity(self.output.opacity);
         let picture = match &*self.scene {
             Scene::Settings(view) => view.draw_with_opacity(theme, fit.scale, self.output.opacity),
@@ -224,8 +227,8 @@ fn draw_panels(requests: Receiver<()>) {
     }
 }
 
-pub fn show_settings(view: SettingsView) {
-    Place::Middle.show(Scene::Settings(view));
+pub fn show_settings(view: impl Into<Arc<SettingsView>>) {
+    Place::Middle.show(Scene::Settings(view.into()));
 }
 
 /// A drag can retain the transform from its press even as F10 resizes.

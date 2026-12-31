@@ -127,7 +127,7 @@ pub(super) struct Menu {
     drag: Option<mouse::Drag>,
     // The same rows as the picture under the pointer. Headings have no item.
     items: Vec<Option<Item>>,
-    shown: Option<SettingsView>,
+    shown: Option<std::sync::Arc<SettingsView>>,
     reveal: bool,
     limiter_seen: u64,
     sampled: Option<Instant>,

@@ -6,7 +6,7 @@ fn setting(label: &str, control: Control) -> Row {
     Row::Setting(Setting { label: label.into(), control, changed: false, tag: None })
 }
 
-fn page() -> SettingsView {
+pub(super) fn page() -> SettingsView {
     let mut rows = vec![
         Row::Heading { title: "Image quality".into(), note: None, major: false },
         setting("Upscaling", Control::Stepper { value: "DLSS".into(), index: 1, count: 4 }),
@@ -279,5 +279,66 @@ fn menu_hud_and_notices_share_background_opacity() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn huilov_live_panel_at_three_scales() {
+    use crate::KeyHint;
+    let mut view = page();
+    view.version = "0.9.2".into();
+    view.tabs.insert(5, "DualSense".into());
+    for (i, tab) in tabs(&view) {
+        assert_eq!(view.target(tab.center()), Some(Target::Tab(i)));
+        assert_eq!(fit(&view.tabs[i], TAB, tab.width - 10.0), view.tabs[i]);
+    }
+    view.fps = Some(60.0);
+    view.vram = Some(Vram { used: 5_906_000_000, target: Some(7_300_000_000), budget: 8_589_934_592, pools: vec![] });
+    let step = |s: &str, index, count| Control::Stepper { value: s.into(), index, count };
+    view.rows = vec![
+        Row::Heading { title: "Image quality".into(), note: None, major: false },
+        setting("Upscaler", step("DLSS", 1, 4)),
+        setting("Upscaling mode", step("Balanced", 3, 6)),
+        setting("Sharpening", Control::Slider { value: "0.40".into(), fraction: 0.4 }),
+        setting("Ray reconstruction", Control::Switch(true)),
+        setting("Frame generation", Control::Switch(false)),
+        Row::Heading { title: "World detail".into(), note: None, major: false },
+        setting("Texture detail", step("Full", 0, 3)),
+        setting("Anisotropic filtering", step("16x", 4, 5)),
+        setting("Depth of field", Control::Switch(true)),
+        setting("Motion blur", Control::Switch(false)),
+        setting("Reflections", step("High", 2, 4)),
+    ];
+    for i in [2, 4] {
+        if let Row::Setting(s) = &mut view.rows[i] { s.changed = true; }
+    }
+    view.selected = 2;
+    view.info = Info {
+        title: "Upscaling mode".into(),
+        notice: None,
+        about: "Controls the resolution used before upscaling. Lower modes reduce GPU work at the cost of fine detail.".into(),
+        facts: vec![("Applies".into(), "Now".into()), ("Default".into(), "Quality".into())],
+        reset: true,
+    };
+    view.hints = [("Up Down", "Move"), ("Left Right", "Change"), ("Tab", "Next tab"), ("F10", "Hide")]
+        .into_iter().map(|(keys, action)| KeyHint {
+            keys: keys.split_whitespace().map(String::from).collect(), action: action.into(),
+        }).collect();
+    for scale in [0.75, 1.0, 1.5] {
+        let pic = view.draw(&Theme::GRAPHITE, scale);
+        assert_eq!(pic.width, (SIZE.width * scale).round() as u32);
+        assert_eq!(pic.height, (SIZE.height * scale).round() as u32);
+        assert!(pic.pixels.contains(&Theme::GRAPHITE.accent.0));
+        if scale == 1.0 && let Some(path) = std::env::var_os("HUILOV_TEST_RENDER_BGRA") {
+            let mut bytes = Vec::with_capacity(pic.pixels.len() * 4);
+            for (&[r, g, b], &a) in pic.pixels.iter().zip(&pic.alpha) {
+                bytes.extend_from_slice(&[b, g, r, a]);
+            }
+            std::fs::write(path, bytes).unwrap();
+        }
+    }
+    for fps in [0.0, f32::NAN, f32::INFINITY] {
+        view.fps = Some(fps);
+        assert_eq!(view.draw(&Theme::GRAPHITE, 0.75).width, 795);
     }
 }

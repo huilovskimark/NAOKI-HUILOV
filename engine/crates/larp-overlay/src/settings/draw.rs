@@ -31,11 +31,16 @@ fn centred(c: &mut Canvas, rect: Rect, s: &str, style: TextStyle, colour: Rgb) {
 
 fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
+    let brand = TextStyle::new(Face::ItalicBlack, 16.5);
+    text(c, LOGO.right() + 9.0, LOGO.center().y, "HUILOV", brand, t.fg);
+    c.fill(Rect::new(LOGO.right() + 90.0, LOGO.y + 4.0, 1.0, LOGO.height - 8.0), t.line);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
-            widgets::accent_slab(c, t, slab(rect));
+            let tab = slab(rect);
+            c.rounded(tab, 8.0, t.accent);
             t.on_accent
         } else if view.hover == Some(Target::Tab(i)) {
+            c.surface(slab(rect), 8.0, t.hover);
             t.fg
         } else {
             t.muted
@@ -59,16 +64,17 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     }
     let middle = LEAD.center().y;
     let mut width = LEAD.width;
-    if let Some(fps) = view.fps.filter(|v| v.is_finite() && *v >= 0.0) {
-        let unit = TextStyle::new(Face::ItalicBold, 14.0);
-        let number = TextStyle::new(Face::ItalicBlack, 32.0);
-        let y = baseline(middle, number);
-        let unit_x = LEAD.right() - measure("FPS", unit);
-        let digits = format!("{fps:.0}");
-        let x = unit_x - 6.0 - measure(&digits, number);
-        c.text(Point::new(x, y), &digits, number, t.fg);
-        c.text(Point::new(unit_x, y), "FPS", unit, t.muted);
-        width = x - EDGE - 16.0;
+    if let Some(fps) = view.fps.filter(|v| v.is_finite() && *v > 0.0 && (1000.0 / v).is_finite()) {
+        let number = TextStyle::new(Face::Heading, 21.0);
+        let caption = TextStyle::new(Face::SemiBold, 12.0);
+        for (index, (value, unit)) in [(format!("{fps:.0}"), "FPS"), (format!("{:.1}", 1000.0 / fps), "ms / frame")].iter().enumerate() {
+            let right = LEAD.right() - 110.0 * index as f32;
+            let bounds = Rect::new(right - 84.0, middle - 19.0, 84.0, 25.0);
+            centred(c, bounds, value, number, t.fg);
+            centred(c, Rect::new(bounds.x, middle + 5.0, bounds.width, 16.0), unit, caption, t.muted);
+            c.fill(Rect::new(right - 97.0, middle - 14.0, 1.0, 28.0), t.line_strong);
+        }
+        width -= 227.0;
     }
     if let Some(limit) = &view.limiter {
         let mut detail = String::new();
@@ -85,6 +91,19 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         let colour = if limit.urgent { t.warn } else { t.fg };
         text(c, EDGE, y, &fit(&limit.headline, TITLE, width), TITLE, colour);
         text(c, EDGE, middle + 11.5, &fit(&detail, NOTE, width), NOTE, t.muted);
+    } else {
+        let page = view.tabs.get(view.tab).map_or("Settings", String::as_str);
+        text(c, EDGE, middle - 10.0, &fit(page, TITLE, width), TITLE, t.fg);
+        let mut count = 0;
+        let mut changed = 0;
+        for row in &view.rows {
+            if let Row::Setting(s) = row {
+                count += 1;
+                if s.changed { changed += 1; }
+            }
+        }
+        let summary = format!("{count} settings  ·  {changed} changed");
+        text(c, EDGE, middle + 11.5, &fit(&summary, NOTE, width), NOTE, t.muted);
     }
 }
 
@@ -124,12 +143,15 @@ fn list(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, setting: &Setting) {
     let selected = view.selected == i;
     if selected {
-        c.surface(rect, 8.0, t.surface);
+        let band = rect.inset(1.0);
+        c.surface(band, 9.0, t.surface.mix(t.accent, 0.055));
+        c.outline(band, 9.0, 1.0, t.line.mix(t.accent, 0.24));
+        c.rounded(Rect::new(rect.x + 4.0, rect.y + 11.0, 3.0, rect.height - 22.0), 1.5, t.accent);
     }
     let y = rect.center().y;
     let control = control_rect(&setting.control, y);
     let label = label(setting, control);
-    text(c, LABEL_X, y, &label.text, LABEL, t.fg);
+    text(c, LABEL_X, y, &label.text, LABEL, if selected { t.fg } else { t.fg.mix(t.muted, 0.19) });
     if let (Some(tag), Some(bounds)) = (&setting.tag, label.tag) {
         let (line, ink) = if tag.warn { (t.warn, t.warn) } else { (t.line_strong, t.muted) };
         c.outline(bounds, 5.0, 1.0, line);
@@ -153,6 +175,9 @@ fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, set
                 hover, selected,
             };
             widgets::stepper(c, t, control, &stepper);
+            if selected {
+                c.outline(control, 7.0, 1.0, t.line_strong);
+            }
         }
         Control::Switch(on) => {
             if hover == Some(Target::Switch(i)) {
@@ -226,7 +251,9 @@ fn vram(c: &mut Canvas, t: &Theme, memory: &Vram) {
     let suffix = vram_suffix(memory.target, memory.budget);
     let x = BAR.right() - measure(&suffix, BODY);
     let used = format!("{:.1}", gb(memory.used));
-    text(c, x - measure(&used, bold), y, &used, bold, t.fg);
+    let over = memory.target.filter(|v| *v > 0).unwrap_or(memory.budget);
+    let ink = if over > 0 && memory.used > over { t.warn } else { t.fg };
+    text(c, x - measure(&used, bold), y, &used, bold, ink);
     text(c, x, y, &suffix, BODY, t.muted);
     widgets::vram_bar(c, t, BAR, memory);
 }
@@ -250,6 +277,9 @@ fn info(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         text(c, x, y, line, BODY, t.muted);
         y += NOTE_HEIGHT;
     }
+    if layout.fact_count > 0 {
+        c.fill(rule(x, layout.facts_y - 6.0, x + INNER), t.line);
+    }
     y = layout.facts_y + NOTE_HEIGHT / 2.0;
     for (label, value) in view.info.facts.iter().take(layout.fact_count) {
         let label = fit(label, BODY, INNER / 2.0);
@@ -269,8 +299,8 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("VODKA {}", view.version), style, 240.0);
-    let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
+    let version = fit(&format!("HUILOV  /  {}", view.version), style, 240.0);
+    let left = EDGE + text(c, EDGE, y, &version, style, t.fg) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {
         let start = x - widgets::key_hint_width(hint);

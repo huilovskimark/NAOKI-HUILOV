@@ -89,6 +89,24 @@ impl Theme {
         }
     }
 
+    pub const GRAPHITE: Self = Self {
+        bg: Rgb::hex(0x101216),
+        panel: Rgb::hex(0x181b21),
+        surface: Rgb::hex(0x232730),
+        hover: Rgb::hex(0x2b313c),
+        line: Rgb::hex(0x2c313a),
+        line_strong: Rgb::hex(0x495466),
+        fg: Rgb::hex(0xf2f4f8),
+        muted: Rgb::hex(0xb0bac9),
+        subtle: Rgb::hex(0x8692a4),
+        accent: Rgb::hex(0xb9d3f5),
+        on_accent: Rgb::hex(0x101a28),
+        ok: Rgb::hex(0x8cdcbd),
+        warn: Rgb::hex(0xf2be7f),
+        on_warn: Rgb::hex(0x23180d),
+        danger: Rgb::hex(0xff929d),
+    };
+
     pub const EMBER: Self = Self {
         bg: Rgb::hex(0x0c0b0a),
         panel: Rgb::hex(0x141210),
@@ -281,6 +299,7 @@ impl Theme {
             let key = key.trim().to_ascii_lowercase();
             if key == "preset" {
                 theme = match value.to_ascii_lowercase().as_str() {
+                    "graphite" => Self::GRAPHITE,
                     "ember" => Self::EMBER,
                     "obsidian" => Self::OBSIDIAN,
                     "paper" => Self::PAPER,
