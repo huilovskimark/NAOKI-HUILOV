@@ -89,36 +89,21 @@ impl Theme {
         }
     }
 
-    pub const GRAPHITE: Self = Self {
-        bg: Rgb::hex(0x101216),
-        panel: Rgb::hex(0x181b21),
-        surface: Rgb::hex(0x232730),
-        hover: Rgb::hex(0x2b313c),
-        line: Rgb::hex(0x2c313a),
-        line_strong: Rgb::hex(0x495466),
-        fg: Rgb::hex(0xf2f4f8),
-        muted: Rgb::hex(0xb0bac9),
-        subtle: Rgb::hex(0x8692a4),
-        accent: Rgb::hex(0xb9d3f5),
-        on_accent: Rgb::hex(0x101a28),
-        ok: Rgb::hex(0x8cdcbd),
-        warn: Rgb::hex(0xf2be7f),
-        on_warn: Rgb::hex(0x23180d),
-        danger: Rgb::hex(0xff929d),
-    };
+    /// HUILOV keeps the launcher's persisted "ember" key for its graphite preset.
+    pub const EMBER: Self = Self::GRAPHITE;
 
-    pub const EMBER: Self = Self {
-        bg: Rgb::hex(0x0c0b0a),
-        panel: Rgb::hex(0x141210),
-        surface: Rgb::hex(0x1c1917),
-        hover: Rgb::hex(0x26221f),
-        line: Rgb::hex(0x2a2522),
-        line_strong: Rgb::hex(0x433b35),
-        fg: Rgb::hex(0xf5f2ee),
-        muted: Rgb::hex(0xa89f96),
-        subtle: Rgb::hex(0x736a62),
-        accent: Rgb::hex(0xf97316),
-        on_accent: Rgb::hex(0x140900),
+    pub const GRAPHITE: Self = Self {
+        bg: Rgb::hex(0x101115),
+        panel: Rgb::hex(0x191b20),
+        surface: Rgb::hex(0x24272e),
+        hover: Rgb::hex(0x30343d),
+        line: Rgb::hex(0x343841),
+        line_strong: Rgb::hex(0x4a505c),
+        fg: Rgb::hex(0xf3f5f8),
+        muted: Rgb::hex(0xb9bec9),
+        subtle: Rgb::hex(0x959dab),
+        accent: Rgb::hex(0xd4dae4),
+        on_accent: Rgb::hex(0x14171d),
         ok: Rgb::hex(0x4ade80),
         warn: Rgb::hex(0xfbbf24),
         on_warn: Rgb::hex(0x1a1200),
@@ -269,7 +254,7 @@ impl Theme {
         danger: Rgb::hex(0xffffff),
     };
 
-    /// The launcher sends `ember;accent=#f97316;...`. A named preset resets
+    /// The launcher sends `ember;accent=#d4dae4;...`. A named preset resets
     /// the palette. Apply overrides before choosing text for the coloured fills.
     pub fn parse(spec: &str) -> Self {
         Self::parse_from(spec, Self::EMBER)
@@ -283,6 +268,8 @@ impl Theme {
         const FALLBACK: Rgb = Rgb::hex(0xff3ea5);
         let default = Self { accent: FALLBACK, ..Self::EMBER };
         let accent = Self::parse_from(spec, default).accent;
+        // The silver fill needs darker ink on a white mouse prompt.
+        if accent == Self::GRAPHITE.accent { return Rgb::hex(0x667b99); }
         // Keep Ocean (about 1.65:1 against white) while excluding colours
         // that disappear into either of the two fixed surfaces.
         if accent.contrast(Rgb::hex(0)) < 1.5 || accent.contrast(Rgb::hex(0xffffff)) < 1.5 {
@@ -404,13 +391,13 @@ mod tests {
     #[test]
     fn mouse_accents_follow_the_last_preset_and_valid_overrides() {
         for (spec, expected) in [
-            ("ember", 0xf97316),
+            ("ember", 0x667b99),
             ("vice", 0xff4d8d),
             ("ocean", 0x18e0d0),
             ("leonida", 0xff9442),
             ("preset = INK ; Accent = #12aBcD ; fg=#abc123", 0x12abcd),
             ("accent=123456", 0x123456),
-            ("vice;accent=#00aacc;ember", 0xf97316),
+            ("vice;accent=#00aacc;ember", 0x667b99),
             ("ocean;accent=#bad;unknown", 0x18e0d0),
             ("vice;accent=#00aacc;accent=#aa4488;accent=oops", 0xaa4488),
         ] {
