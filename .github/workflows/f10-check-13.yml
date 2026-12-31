@@ -36,7 +36,7 @@ jobs:
               println!("POINTER_BATCH {} hits={} rows={}",samples[4],counts,v.rows.len());
           }
           EOF
-          for rev in f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f d927794b82eff97434c0f267f72c3369a419f48a87c63d78bb514456d6b157ad; do
+          for rev in f49fb8fd73052c92a7db3f586db03bde071c47e1aee62854ac9299bf6a897b6f 068bf650ae62832da2974947941e216fb161e3a9cb411c883048cff38039a093; do
             mkdir "$rev"
             curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$rev" | tar xz --strip-components=2 --wildcards -C "$rev" '*/engine/crates/larp-overlay/*' '*/engine/launcher/src/theme.css'
             cd "$rev/crates/larp-overlay"
@@ -44,7 +44,10 @@ jobs:
             printf '[package]\nname = "larp-overlay"\nversion = "1.0.0"\nedition = "2024"\n[dependencies]\nab_glyph = "=0.2.33"\n' > Cargo.toml
             cat ../../../fixture.rs >> src/settings/tests.rs
             echo "Revision $rev"
-            HUILOV_TEST_RENDER_BGRA="$GITHUB_WORKSPACE/f10.bgra" cargo test --release --lib -- --nocapture --test-threads=1
+            cargo test --release --lib pointer_sweep_fixture -- --nocapture --test-threads=1
+            if [ "$rev" = "068bf650ae62832da2974947941e216fb161e3a9cb411c883048cff38039a093" ]; then
+              HUILOV_TEST_RENDER_BGRA="$GITHUB_WORKSPACE/f10.bgra" cargo test --release --lib -- --test-threads=1
+            fi
             cd "$GITHUB_WORKSPACE"
           done
       - name: Encode test output as PNG
