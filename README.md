@@ -5,9 +5,11 @@
 | Приложение | Скачать предварительную версию | Исходный код |
 | --- | --- | --- |
 | Graphite 0.7.0 · лаунчер | [Graphite-Win64.zip](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/graphite-0.7.0-1/Graphite-Win64.zip) · [SHA-256](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/graphite-0.7.0-1/SHA256SUMS.txt) | [graphite](https://github.com/huilovskimark/NAOKI-HUILOV/tree/graphite) |
-| HUILOV Core 1 · ядро со встроенным лаунчером | [HUILOV-Win64.zip](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-1/HUILOV-Win64.zip) · [SHA-256](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-1/SHA256SUMS.txt) | [huilov-core](https://github.com/huilovskimark/NAOKI-HUILOV/tree/huilov-core) |
+| HUILOV Core 1.3 · ядро со встроенным лаунчером | [HUILOV-Win64.zip](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-3/HUILOV-Win64.zip) · [SHA-256](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-3/SHA256SUMS.txt) | [huilov-core](https://github.com/huilovskimark/NAOKI-HUILOV/tree/huilov-core) |
 
-Кнопка **Latest** ведёт к предыдущему стабильному выпуску. Для исходников конкретной версии берите приложенный к выпуску архив **Graphite-source.zip** или **HUILOV-source.zip**. Автоматические архивы GitHub для тега относятся к ветке публикации.
+Кнопка **Latest** ведёт к предыдущему стабильному выпуску. Для исходников конкретной версии берите приложенный к выпуску архив **Graphite-source.zip** или **HUILOV-source.zip**. В HUILOV Core 1.3 номер базового движка в меню и `--version` остаётся 0.9.2.
+
+В игре **F10** открывает настройки по умолчанию, **Tab** меняет вкладку, **Esc** закрывает меню. **F9** переключает мониторинг. [Вид меню F10 на тестовых данных](https://github.com/huilovskimark/NAOKI-HUILOV/releases/download/huilov-core-1-3/HUILOV-F10.png).
 
 ## Первые шаги
 
