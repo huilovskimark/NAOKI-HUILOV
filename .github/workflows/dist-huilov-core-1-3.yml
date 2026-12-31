@@ -1,0 +1,43 @@
+name: Ship huilov-core-1-3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dist-huilov-core-1-3.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the pinned HUILOV build
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18345656401/zip" > package.zip
+          echo 'ec8d2c6d68cb0bde3f5bed1e7fcdccf92a2f0fd0d0d8010ccb9a55ae102d943a  package.zip' | sha256sum -c -
+          unzip -q package.zip
+          unzip -tq HUILOV-Win64.zip
+          unzip -tq HUILOV-source.zip
+          sha256sum -c src.sha256
+          unzip -Z1 HUILOV-Win64.zip | grep -Fx huilov-core.exe
+          unzip -Z1 HUILOV-Win64.zip | grep -Fx HUILOV-Launcher.exe
+          unzip -p HUILOV-source.zip engine/launcher/src/pages/system.ts | grep -F 'data-action="storage-play"'
+          unzip -p HUILOV-source.zip engine/launcher/src/pages/storage-warning.ts | grep -F 'Всё равно запустить'
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/53000682826 --jq '.head_sha+":"+ .head_branch+":"+ .conclusion')" = "068bf650ae62832da2974947941e216fb161e3a9cb411c883048cff38039a093:huilov-core:success"
+          test -s HUILOV-F10.png
+          unzip -p HUILOV-source.zip engine/crates/larp-overlay/src/settings/draw.rs | grep -F 'ms / frame'
+          sha256sum HUILOV-*.zip HUILOV-F10.png > SHA256SUMS.txt
+      - name: Release the verified build with sources and panel preview
+        run: |
+          gh release create huilov-core-1-3 HUILOV-Win64.zip HUILOV-source.zip HUILOV-F10.png SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "068bf650ae62832da2974947941e216fb161e3a9cb411c883048cff38039a093" --prerelease --latest=false --title "HUILOV Core 1.3 · Меню F10" --notes "В игре нажмите F10 для настроек, Tab для перехода между вкладками и Esc для выхода. Своя привязка сохраняется. Обновлены графитовая тема, навигация и подсветка. В меню видны FPS, среднее время кадра и расход видеопамяти при наличии данных. Интерфейс в игре на английском. 1.3 — версия выпуска HUILOV, 0.9.2 в меню и --version — версия базового движка. Сокращены повторные расчёты при движении мыши и копирование панели при отрисовке. Изменение FPS в игре не измерялось. HUILOV-F10.png показывает отрисовку на тестовых данных. Для запуска распакуйте HUILOV-Win64.zip целиком и откройте HUILOV-Launcher.exe. Игровые файлы не включены. Windows x64, без цифровой подписи. GPL-3.0-or-later. Исходники в HUILOV-source.zip и https://github.com/$GITHUB_REPOSITORY/tree/068bf650ae62832da2974947941e216fb161e3a9cb411c883048cff38039a093"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/huilov-core-1-3" --jq '.assets[] | [.name,.size,.digest] | @tsv'
+      - name: Verify published archives from public URLs without credentials
+        run: |
+          mkdir -p public
+          for name in HUILOV-Win64.zip HUILOV-source.zip HUILOV-F10.png SHA256SUMS.txt; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/huilov-core-1-3/$name" -o "public/$name"
+            cmp "$name" "public/$name"
+          done
+          cd public
+          sha256sum -c SHA256SUMS.txt
